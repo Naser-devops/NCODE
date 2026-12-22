@@ -15,11 +15,8 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  const controls=[rail,copy,names,previous.parentElement];
  // Each project lights the whole room with its own cover.
  const ambient=document.createElement('canvas');ambient.width=192;ambient.height=120;ambient.className='ambient';ambient.ariaHidden='true';panel.insertBefore(ambient,arms);
- function prepareArms(){
-  if(arms.width>1||free)return;
-  const size=light||pinW<600?1024:1600;
-  arms.width=arms.height=size;
-  const g=arms.getContext('2d');if(!g)return;
+ function drawArms(surface,size){
+  const g=surface.getContext('2d');if(!g)return false;
   g.scale(size/1600,size/1600);
   let s=9157;const r=()=>(s=(s*16807)%2147483647)/2147483647;
   const at=(arm,rad,jitter=0)=>{const a=arm*Math.PI/4+Math.log(rad/24)*1.65+jitter;return [800+Math.cos(a)*rad,800+Math.sin(a)*rad]};
@@ -37,7 +34,22 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   }
   const fade=g.createRadialGradient(800,800,0,800,800,780);
   fade.addColorStop(0,'#000');fade.addColorStop(.45,'#000c');fade.addColorStop(1,'#0000');
-  g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,1600,1600)}
+  g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,1600,1600);
+  return true
+ }
+ const armSize=()=>light||pinW<600?1024:1600;
+ function acceptArms(bitmap){
+  try{
+   if(arms.width>1||free||bitmap.width!==armSize())return;
+   arms.width=arms.height=bitmap.width;
+   arms.getContext('2d')?.drawImage(bitmap,0,0)
+  }finally{bitmap.close()}
+ }
+ function prepareArms(){
+  if(arms.width>1||free)return;
+  arms.width=arms.height=armSize();
+  drawArms(arms,arms.width)
+ }
  const n=projects.length,num=i=>String(i).padStart(2,'0'),clamp=x=>Math.max(0,Math.min(1,x)),loop=i=>(i%n+n)%n;
  const ramp=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
  const still=()=>root.classList.contains('still');
@@ -58,6 +70,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  wrap.classList.toggle('efficient',compact);
  const setHidden=(node,hidden)=>{if(node.hidden!==hidden)node.hidden=hidden};
  const hover=matchMedia('(hover:hover) and (pointer:fine)');
+ const touchScreen=matchMedia('(pointer:coarse)');
  function diagram(web,version=""){
   const replicas=web?[-130,0,130]:[-120,120];
   const server=(x,y,size)=>'<g transform="translate('+x+' '+y+') scale('+size+')">'+
@@ -82,55 +95,93 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   })
  }
  // Letters rise out of their masks, then the story follows.
+ let lastReveal=-Infinity;
  function reveal(i){
   if(free||compact||!types[i]?.animate)return;
   const timing={easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'};
+  // A second swipe can arrive before a desktop-sized stagger even starts
+  // the description. Keep the same masks and easing but match a touch flick.
+  const now=performance.now(),fast=touchScreen.matches&&now-lastReveal<550;
+  lastReveal=now;
+  const pace=touchScreen.matches ? .54 : 1;
   // Cancel our own reveal handles without forcing computed style per letter.
   revealAnimations.forEach(a=>a.cancel());revealAnimations.length=0;
-  types[i].querySelectorAll('i').forEach((c,j)=>revealAnimations.push(c.animate([{transform:'translateY(112%) rotate(7deg)'},{transform:'none'}],{...timing,duration:950,delay:j*42})));
-  [...copy.children].forEach((c,j)=>revealAnimations.push(c.animate([{opacity:0,transform:'translateY(34px)'},{opacity:1,transform:'none'}],{...timing,duration:800,delay:260+j*90})))
+  // A continuing flick already carries the titles with the sliding artwork.
+  // Keep the letter stagger on individual reveals, let momentum show the
+  // whole name immediately instead of repeatedly covering the last letters.
+  if(fast){
+   revealAnimations.push(copy.animate([{opacity:.25,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{...timing,duration:240}));
+   return
+  }
+  types[i].querySelectorAll('i').forEach((c,j)=>revealAnimations.push(c.animate([{transform:'translateY(112%) rotate(7deg)'},{transform:'none'}],{...timing,duration:950*pace,delay:j*42*pace})));
+  [...copy.children].forEach((c,j)=>revealAnimations.push(c.animate([{opacity:0,transform:'translateY(34px)'},{opacity:1,transform:'none'}],{...timing,duration:800*pace,delay:(260+j*90)*pace})))
  }
  const revealAnimations=[];
- // Room light: the cover shrunk to a few pixels and scaled back up, painted once per project (no CSS blur).
+ // Keep a stable button and live region during quick swipes. Replacing the
+ // entire subtree on each selection lost focus and invalidated text layout.
+ copy.innerHTML='<h3 dir="ltr"><bdi></bdi></h3><div class="work-info"></div><p></p><button class="case-open" type="button" aria-haspopup="dialog"><span></span>'+icon('arr')+'</button>';
+ const heading=copy.querySelector('bdi'),category=el('.work-info'),description=copy.querySelector('p'),openCase=el('.case-open');
+ openCase.onclick=()=>inspect(active,openCase);
+ const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text};
+ // Read pre-sampled light instead of synchronously decoding a full WebP into
+ // a canvas on every swipe. Cache only 12 x 8 pixels per source, not the cover.
  const tiny=document.createElement('canvas');tiny.width=12;tiny.height=8;
+ const swatches=new Map();
+ function projectLight(s,img){
+  const file=img?.currentSrc?.split('/').slice(-2).join('/');
+  const sample=window.NCODE_LIGHTS?.[file];
+  if(sample){
+   if(!swatches.has(file)){
+    const rgb=atob(sample),tile=s.createImageData(12,8);
+    for(let j=0,k=0;j<tile.data.length;j+=4){
+     tile.data[j]=rgb.charCodeAt(k++);tile.data[j+1]=rgb.charCodeAt(k++);
+     tile.data[j+2]=rgb.charCodeAt(k++);tile.data[j+3]=255
+    }
+    swatches.set(file,tile)
+   }
+   s.putImageData(swatches.get(file),0,0);
+   return
+  }
+  s.fillStyle='#10275c';s.fillRect(0,0,12,8);
+  if(img?.naturalWidth)s.drawImage(img,0,0,12,8)
+ }
  function roomLight(i){
   const img=planes[i].querySelector('img');
   const paint=()=>{
    if(active!==i)return;
    const s=tiny.getContext('2d'),g=ambient.getContext('2d');
    if(!s||!g)return;
-   s.fillStyle='#10275c';s.fillRect(0,0,12,8);
-   if(img?.naturalWidth)s.drawImage(img,0,0,12,8);
+   projectLight(s,img);
    g.imageSmoothingQuality='high';g.drawImage(tiny,0,0,48,30);g.drawImage(ambient,0,0,48,30,0,0,192,120);
    g.fillStyle='rgba(2,5,12,.6)';g.fillRect(0,0,192,120);
    if(!free)ambient.animate?.([{opacity:.45,offset:0}],{duration:500})
   };
-  if(img?.decode)img.decode().then(paint,paint);else paint()
+  if(img&&!img.complete&&img.decode)img.decode().then(paint,paint);else paint()
  }
  function describe(i){
-  active=i;hand.hidden=true;
+  const prior=active;active=i;hand.hidden=true;
   const p=projects[i],kind=i<6?[p[8],p[9]]:kinds[i-6];
-  const had=copy.contains(document.activeElement);
-  copy.innerHTML='<h3 dir="ltr"><bdi>'+p[1]+'</bdi></h3><div class="work-info">'+T(...kind)+'</div><p>'+T(p[4],p[5])+'</p><button class="case-open" type="button" aria-haspopup="dialog">'+T('Open project','افتح المشروع')+icon('arr')+'</button>';
-  const c=el('.case-open');c.setAttribute('aria-label',label(i));c.onclick=()=>inspect(i,c);
-  if(had)c.focus({preventScroll:true});
+  setText(heading,p[1]);setText(category,T(...kind));setText(description,T(p[4],p[5]));
+  setText(openCase.firstElementChild,T('Open project','افتح المشروع'));
+  openCase.setAttribute('aria-label',label(i));
   const start=Math.min(n-5,Math.max(0,i-2)),focused=planes.includes(document.activeElement);
   planes.forEach((item,j)=>{
    const live=i===j;
+   setHidden(buttons[j],!fullIndex&&(j<start||j>=start+5));
+   if(prior>=0&&prior!==i&&!live&&j!==prior)return;
    if(!live)item.removeAttribute('id');else item.id='work-open';
    item.tabIndex=live?0:-1;
    item.setAttribute('aria-label',live?label(j):T('Select ','اعرض ')+projects[j][1]);
-   buttons[j].hidden=!fullIndex&&(j<start||j>=start+5);
    if(live){item.setAttribute('aria-haspopup','dialog');buttons[j].setAttribute('aria-current','true')}
    else{item.removeAttribute('aria-haspopup');buttons[j].removeAttribute('aria-current')}
   });
-  counter.textContent=num(i+1)+' / '+num(n);
+  setText(counter,num(i+1)+' / '+num(n));
   if(near){
    setPlane(i);roomLight(i);
    // Decode the neighbours early so the next cut has nothing to wait for.
    if(!free){setPlane(loop(i+1));setPlane(loop(i-1))}
   }
-  if(revealed)reveal(i);
+  if(revealed&&i!==prior)reveal(i);
   if(focused){planes[i].hidden=false;planes[i].focus({preventScroll:true})}
  }
  function make(){
@@ -240,7 +291,9 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
     if(move){planes[active].hidden=false;planes[active].focus({preventScroll:true})}
    }
    const fly=ramp(t,.041,.315),galleryOpacity=ramp(t,.743,.822);
-   if(t<.985)prepareArms();
+   // If workers are blocked or a visitor skips straight into the flight,
+   // fall back to drawing the same artwork before it becomes visible.
+   if(t<.985&&(t>.42||!touchScreen.matches))prepareArms();
    expose(t);
    panel.classList.toggle('priming',t<.345);
    const ui=String(ramp(t,.935,.991));
@@ -315,7 +368,8 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
    setHidden(card,!shown);if(!shown)return;
    setPlane(i);
    const inc=Math.max(0,d),out=Math.max(0,-d);
-   card.style.zIndex=d>0?'60':'50';
+   const z=d>0?'60':'50';
+   if(card.style.zIndex!==z)card.style.zIndex=z;
    card.style.opacity=1-out*.75;
    card.style.clipPath=inc>.001?'inset('+(inc*100)+'% 0 0 0)':'none';
    card.style.transform='translate(-50%,-50%) translate3d(0,'+(-out*7)+'%,0) scale('+(1-out*.14)+')';
@@ -326,7 +380,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  function tick(time){
   frame=0;if(!near||paused())return;
   const dt=Math.max(1,Math.min(60,time-stamp));stamp=time;
-  const k=1-Math.exp(-dt/(light?60:105));
+  const k=1-Math.exp(-dt/(light||touchScreen.matches?60:105));
   position+=(aim-position)*k;px+=(mx-px)*k;py+=(my-py)*k;
   // Keep the native scroll position authoritative. Ease even the fast sweeps on
   // mobile but put a bound on the distance between two views of the light.
@@ -487,7 +541,9 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  // Start the CPU work independently of the first scroll. Nothing is
  // allocated for static layouts, reduced motion or links into a project.
  requestAnimationFrame(()=>{
-  if(!free&&!near&&!paused()&&(!location.hash||location.hash==='#home'))camera.precompute()
+  if(!free&&!near&&!paused()&&(!location.hash||location.hash==='#home')){
+   camera.precompute(touchScreen.matches?{size:armSize(),draw:drawArms,accept:acceptArms}:null)
+  }
  });
  setTimeout(()=>{
   if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:360});else warm()

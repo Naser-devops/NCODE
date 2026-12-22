@@ -325,11 +325,11 @@ movie.addEventListener('close',()=>{
  const fresh=video.cloneNode(false);video.replaceWith(fresh);video=fresh;
  cinema.leavePlayer();movie.classList.remove('cinema-player');movie.querySelector('.cinema-link')?.remove()
 });
-const work=$('#work'),contact=$('#contact'),pin=$('.cinema-pin');
+const work=$('#work'),contact=$('#contact'),sky=$('.contact-sky');
+const bridge=$('.work-bridge'),curtainLight=$('.cinema-curtain'),filmSet=$('.cinema-set'),filmStage=$('.cinema-stage');
 const hero=$('.hero'),links=all('nav a'),sections=links.map(a=>$(a.hash));
-let busy=false,navIndex=-2,lastRatio=-1;
+let navIndex=-2,lastRatio=-1,lastClose=-1;
 function scrollState(){
- busy=false;
  const workY=work.getBoundingClientRect().top,covering=workY<=76;
  const filmY=sections[1].getBoundingClientRect().top,footY=contact.getBoundingClientRect().top;
  let index=footY<innerHeight*.46||innerHeight+scrollY>=root.scrollHeight-4?2:filmY<innerHeight*.46?1:workY<innerHeight*.46?0:-1;
@@ -342,16 +342,18 @@ function scrollState(){
  gallery.update(false,workY);
  head.classList.toggle('scrolled',y>22);
  head.classList.toggle('night',workY<=Math.min(190,h*.21));
- if(curtain){
-  const v=close.toFixed(3);
-  if(pin.dataset.exit!==v){
-   pin.dataset.exit=v;
-   pin.style.setProperty('--curtain',v);contact.style.setProperty('--arrival',v)
-  }
+ // Update only the layers in the shot. Inheriting scroll variables through all
+ // the gallery buttons and film controls invalidates their styles every frame.
+ if(lastClose!==close){
+  lastClose=close;
+  filmSet.style.opacity=close ? .94-.92*close : '';
+  filmStage.style.scale=close ? 1-.095*close : '';
+  curtainLight.style.opacity=close*(1-close)*1.9;
+  sky.style.setProperty('--arrival',close.toFixed(3))
  }
  if(ratio!==lastRatio){
   lastRatio=ratio;
-  work.style.setProperty('--bridge',Math.min(1,ratio*2.75).toFixed(3));
+  bridge.style.opacity=Math.min(1,ratio*2.75).toFixed(3);
   hero.style.transform=ratio&&sticky?'scale('+(1-ratio*.088)+')':'';
   hero.style.opacity=ratio?String(1-ratio*(sticky?.83:.22)):''
  }
@@ -359,8 +361,9 @@ function scrollState(){
  navIndex=index;
  links.forEach((a,i)=>{a.classList.toggle('current',i===index);if(i===index)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
 }
-function enqueue(){if(!busy){busy=true;requestAnimationFrame(scrollState)}}
-addEventListener('scroll',enqueue,{passive:true});addEventListener('resize',enqueue);
+// Read section offsets before the gallery's animation callback, so a swipe
+// can affect this frame instead of waiting an extra frame for another callback.
+addEventListener('scroll',scrollState,{passive:true});addEventListener('resize',scrollState);
 // An incoming section URL should land immediately, without animating through
 // the sticky galleries. Keep normal smooth scrolling for in-page navigation.
 const landing=location.hash==='#vortex'?{hash:'#vortex'}:links.find(a=>a.hash===location.hash);

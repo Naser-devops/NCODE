@@ -114,7 +114,7 @@ function setup(){
   gl.uniform4f(light,dial.lightX,dial.lightY,Math.sin(time*.77),glow);
   gl.uniform1f(sep,split);gl.uniform1f(grid,wire);
   gl.drawArrays(gl.TRIANGLES,0,data.length/10);
-  frame.classList.add('live')
+  if(!frame.classList.contains('live'))frame.classList.add('live')
  }
 }
 let draw,initialized=false;
@@ -232,6 +232,8 @@ function tick(stamp){
  if(!initialized){initialized=true;init()}
  const paused=reduce();
  approach=paused?0:Math.min(1,scrollY/Math.max(1,innerHeight*.62));
+ // A native touch scroll cancels pointer capture. Keep the mark in its
+ // interactive cadence while the page is still moving under that gesture.
  const ambient=stamp-Math.max(started,activity)>2100;
  if(!paused&&stamp-last<(ambient&&!dragging?30:14)){wake();return}
  if(!paused&&last&&stamp-last>46&&stamp-last<160&&quality>.68){
@@ -264,7 +266,8 @@ const center=()=>{target.x=target.y=target.lightX=target.lightY=0;wake()};
 doc.addEventListener('nc-motion',center);doc.addEventListener('visibilitychange',wake);
 const sizes=new ResizeObserver(size);
 sizes.observe(frame);sizes.observe(field);startField();
-new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;wake()}).observe(frame);
+new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;wake()}).observe(frame);
+if(coarse)addEventListener('scroll',()=>{if(visible&&!modal)activity=performance.now()},{passive:true});
 doc.addEventListener('pointermove',e=>{
  if(modal||dragging||!visible||e.pointerType==='touch'||reduce())return;
  activity=performance.now();

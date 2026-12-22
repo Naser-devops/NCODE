@@ -225,16 +225,29 @@ window.NcodeDepth=(holder)=>{
  let task=null,ready=null;
  // A fast jump or a host without workers can still build on demand.
  function stopTask(){task?.terminate();task=null}
- function precompute(){
+ function precompute(texture){
   if(draw||task||ready||!window.Worker)return;
   const small=weak||node.clientWidth<700;
   let url;
   try{
    const source=['const clamp='+clamp+',ease='+ease+',ramp='+ramp+';',
-    radius,field,buildMesh,'const m=buildMesh('+small+');postMessage(m,[m.data.buffer,m.trails.buffer])'];
+    radius,field,buildMesh,'const m=buildMesh('+small+');postMessage(m,[m.data.buffer,m.trails.buffer]);'];
+   // Return the mesh first. The same worker can then prepare the transparent
+   // light ribbons without blocking the very first touch or the logo.
+   const bake=texture&&window.OffscreenCanvas;
+   if(bake)source.push('const size='+texture.size+', surface=new OffscreenCanvas(size,size);',
+    'if(('+texture.draw+')(surface,size)){const bitmap=surface.transferToImageBitmap();postMessage({bitmap},[bitmap])}else postMessage({bitmap:null})');
    url=URL.createObjectURL(new Blob([source.join('\n')],{type:'text/javascript'}));
    task=new Worker(url);
-   task.onmessage=e=>{if(!draw)ready=e.data;stopTask()};
+   task.onmessage=({data})=>{
+    if('bitmap' in data){
+     stopTask();
+     if(data.bitmap)texture.accept(data.bitmap);
+     return
+    }
+    if(!draw)ready=data;
+    if(!bake)stopTask()
+   };
    task.onerror=e=>{e.preventDefault();stopTask()}
   }catch{stopTask()}finally{if(url)URL.revokeObjectURL(url)}
  }
@@ -253,7 +266,7 @@ window.NcodeDepth=(holder)=>{
  function prepare(){
   if(draw)return;
   resize();
-  stopTask();
+  if(!ready)stopTask();
   const small=weak||node.clientWidth<700;
   try{draw=gpu(node,small,ready?.small===small?ready:null)}catch{}
   ready=null;

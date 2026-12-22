@@ -199,7 +199,8 @@ window.NcodeCinema=function({translate:T,icon,open}){
   select(i);
   if(active&&!still()&&!light()&&!paused){
    const t=Math.max(-.5,Math.min(.5,offset/stride-index-.5));
-   set.style.setProperty('--shift',(t*-2.4).toFixed(2)+'%')
+   const shift='0 '+(t*-2.4).toFixed(2)+'%';
+   for(const image of set.children)image.style.translate=shift
   }
  }
  function queue(){if(!raf&&near)raf=requestAnimationFrame(readScroll)}

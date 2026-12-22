@@ -56,7 +56,6 @@ html,body,dialog,dialog *{scrollbar-width:none}
 @media(max-height:460px){#films{--base:60px}#films #screenings .film-item{font-size:12px}}
 #films{--head:64px;background:#02050c}
 #films .cinema-lights{box-shadow:inset 0 -12svh 11svh -4svh #02050c,inset 0 12svh 11svh -5svh #02050c}
-#films .cinema-pin:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#02050c 0%,transparent 16%,transparent 94%,#02050c);z-index:-1}
 #films .cinema-projection{box-shadow:0 0 0 1px #eef6ff7a,0 42px 52px -24px #000e,-6px 0 1px -2px #0d193195}
 #films .cinema-projection:after{background:none}
 #films .cinema-aperture{overflow:hidden}
@@ -65,8 +64,8 @@ html,body,dialog,dialog *{scrollbar-width:none}
 /* A grid item accepts z-index without position:relative. Let the portrait
    arrows use the whole stage as their containing block, not its bottom row. */
 #films .cinema-base{z-index:3}
-#films .cinema-set{opacity:calc(.94 - var(--curtain,0)*.92)}
-#films .cinema-stage{scale:calc(1 - .095*var(--curtain,0));transform-origin:center bottom}
+#films .cinema-set{opacity:.94}
+#films .cinema-stage{scale:1;transform-origin:center bottom}
 #films .cinema-main{perspective:1500px}
 .rushes{display:grid;gap:clamp(8px,1.5vh,21px);justify-self:end;align-self:center;transform:translateY(calc(var(--top-row)*-.3))}
 .rushes button{position:relative;isolation:isolate;width:clamp(61px,6vw,106px);height:min(14svh,10vw);overflow:hidden;border:1px solid #d9e6ff5c;display:flex;align-items:end;background:#070c1a;padding:7px;justify-content:start;min-height:46px}
