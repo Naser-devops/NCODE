@@ -374,3 +374,11 @@
 /* Skip compositing the subpixel warm-up layers behind the opening type.
    They're back in the compositor well before the light starts at .48. */
 .work-pin.priming.on-air :is(.arms,.radiance,.throat,#features){opacity:0!important}
+
+/* Phone-only: do not allocate a full-screen mask around centered words.
+   Keep the full flight visible on small-memory devices too. */
+.handset #work .radiance{width:320px;height:320px;margin:-160px 0 0 -160px}
+.handset #work .reel-names{mask-image:none}
+.handset #work.efficient .work-pin.arriving .reel-plane:not(#work-open){visibility:visible}
+.handset #work .work-pin.arriving .reel-plane>.reel-face{box-shadow:0 5px 12px -6px #060e2277}
+.handset #work .reel-plane[data-cut="blend"]:not(#work-open){pointer-events:none}

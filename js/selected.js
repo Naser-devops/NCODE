@@ -3,6 +3,7 @@
 'use strict';
 window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  const root=document.documentElement,wrap=document.getElementById('work'),el=q=>wrap.querySelector(q);
+ const phone=window.NcodePhone;
  const panel=el('.work-pin'),space=el('.passage'),go=el('.dive-go'),caption=el('.dive-caption'),field=el('#features');
  const glow=el('.throat'),lightPool=el('.radiance'),sky=el('.work-sky'),head=document.getElementById('top');
  const rail=el('.work-index'),counter=el('#work-count'),copy=el('.work-text'),track=el('.reel-track'),names=el('.reel-names');
@@ -87,7 +88,8 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  function setPlane(i,original=false){
   const plane=planes[i];if(plane.childElementCount)return;
   const p=projects[i],id=p[6],flat=!original&&handset.matches&&i<6&&baked.has(id);
-  const pic=flat?'<img class="plate phone-cover" src="art/mobile/'+id+'.webp" alt="" decoding="async">':
+  const folder=phone&&!phone.full?'handset':'mobile';
+  const pic=flat?'<img class="plate phone-cover" src="art/'+folder+'/'+id+'.webp" alt="" decoding="async">':
    i<6?stage(p,true):p[2]==='cloud'?diagram(i===9):'<img class="repository-art" src="assets/'+id+'.webp" alt="" decoding="async">';
   plane.innerHTML='<span class="reel-face visual-'+i+'">'+pic+'</span>';
   if(flat)plane.querySelector('.phone-cover').addEventListener('error',()=>{
@@ -110,7 +112,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   const timing={easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'};
   // A second swipe can arrive before a desktop-sized stagger even starts
   // the description. Keep the same masks and easing but match a touch flick.
-  const now=performance.now(),fast=touchScreen.matches&&now-lastReveal<550;
+  const now=performance.now(),fast=touchScreen.matches&&now-lastReveal<(phone?.light?780:550);
   lastReveal=now;
   const pace=touchScreen.matches ? .54 : 1;
   // Cancel our own reveal handles without forcing computed style per letter.
@@ -122,7 +124,13 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
    revealAnimations.push(copy.animate([{opacity:.25,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{...timing,duration:240}));
    return
   }
-  types[i].querySelectorAll('i').forEach((c,j)=>revealAnimations.push(c.animate([{transform:'translateY(112%) rotate(7deg)'},{transform:'none'}],{...timing,duration:950*pace,delay:j*42*pace})));
+  // Limit promoted text layers under pressure. A deliberate swipe still
+  // gets the rising title, but the two words move as units.
+  if(phone?.light){
+   types[i].querySelectorAll('span').forEach((word,j)=>revealAnimations.push(word.animate(
+    [{transform:'translateY(18%)',opacity:.15},{transform:'none',opacity:1}],
+    {...timing,duration:320,delay:j*42})))
+  }else types[i].querySelectorAll('i').forEach((c,j)=>revealAnimations.push(c.animate([{transform:'translateY(112%) rotate(7deg)'},{transform:'none'}],{...timing,duration:950*pace,delay:j*42*pace})));
   [...copy.children].forEach((c,j)=>revealAnimations.push(c.animate([{opacity:0,transform:'translateY(34px)'},{opacity:1,transform:'none'}],{...timing,duration:800*pace,delay:(260+j*90)*pace})))
  }
  const revealAnimations=[];
@@ -238,7 +246,8 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   setHidden(lightPool,!alive);
   if(alive){
    const diagonal=Math.hypot(pinW,pinH);
-   const radius=t<.48 ? .63 : (.025+.27*flare+.23*wash+1.23*wash**5)*diagonal/512;
+   // Smaller physical layer on phones, same projected radius and flare timing.
+   const radius=t<.48 ? .63 : (.025+.27*flare+.23*wash+1.23*wash**5)*diagonal/(phone?320:512);
    const dx=pinW*.014*Math.sin(Math.PI*focus);
    lightPool.style.opacity=Math.max(touchScreen.matches?0:.001,ramp(t,.5,.69)*(1-recover)).toFixed(4);
    lightPool.style.transform='translate3d('+dx+'px,'+pinH*(.114-.145*focus+.033*wash)+'px,0) rotate('+(-14+wash*14)+'deg) scale('+radius+','+radius*(.66+.34*wash)+')'
@@ -270,8 +279,10 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   // Curtains are already fully transparent outside this card's own interval.
   if(i?(p<=(i-1)*.04||p>=(i-1)*.04+.6):p<=.26){
    if(card.style.opacity!=='0')card.style.opacity='0';
+   if(phone&&card.style.willChange!=='auto')card.style.willChange='auto';
    return
   }
+  if(phone&&card.style.willChange)card.style.removeProperty('will-change');
   let x=0,y=core,scale,turn,tip,alpha;
   if(i){
    const k=i-1,u=clamp((p-k*.04)/.6),a=k*2.4+u*2.2,r=Math.pow(u,1.7)*flightRadius;
@@ -379,15 +390,25 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
    }
    // Scroll-driven cut: the next frame wipes up over the current one, which falls back.
    const shown=abs<.999&&(!free||i===selected);
-   setHidden(card,!shown);if(!shown)return;
+   setHidden(card,!shown);
+   if(!shown){
+    if(phone&&card.dataset.cut)delete card.dataset.cut;
+    return
+   }
+   if(phone&&card.style.willChange)card.style.removeProperty('will-change');
    setPlane(i);
    const inc=Math.max(0,d),out=Math.max(0,-d);
    const z=d>0?'60':'50';
    if(card.style.zIndex!==z)card.style.zIndex=z;
-   card.style.opacity=1-out*.75;
-   card.style.clipPath=inc>.001?'inset('+(inc*100)+'% 0 0 0)':'none';
-   card.style.transform='translate(-50%,-50%) translate3d(0,'+(-out*7)+'%,0) scale('+(1-out*.14)+')';
-   card.firstElementChild.style.transform=inc>.001?'scale('+(1+inc*.35)+')':px||py?'perspective(1300px) rotateX('+(-py*3.4)+'deg) rotateY('+(px*5)+'deg)':'none'
+   // Latch the cheaper transition per incoming card; never switch its
+   // treatment halfway through a wipe, even on a reversal.
+   if(phone&&inc>.001&&!card.dataset.cut)card.dataset.cut=phone.light?'blend':'wipe';
+   if(phone&&inc<=.001&&card.dataset.cut)delete card.dataset.cut;
+   const blend=phone&&card.dataset.cut==='blend';
+   card.style.opacity=blend?1-ramp(inc,.08,.97):1-out*.75;
+   card.style.clipPath=!blend&&inc>.001?'inset('+(inc*100)+'% 0 0 0)':'none';
+   card.style.transform='translate(-50%,-50%) translate3d(0,'+(blend?inc*15:-out*7)+'%,0) scale('+(1-out*.14)+')';
+   card.firstElementChild.style.transform=!blend&&inc>.001?'scale('+(1+inc*.35)+')':px||py?'perspective(1300px) rotateX('+(-py*3.4)+'deg) rotateY('+(px*5)+'deg)':'none'
   });
  }
  const dialogs=[...document.querySelectorAll('dialog')],detail=document.getElementById('detail');

@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const doc=document, root=doc.documentElement, get=id=>doc.getElementById(id);
+const phone=window.NcodePhone;
 const frame=get('object'), canvas=get('logo'), fallback=get('fallback');
 let field=get('field');
 const modes=Array.from(doc.querySelectorAll('.display-modes button'));
@@ -124,7 +125,7 @@ function init(){try{draw=setup()}catch(e){console.warn('Using the vector mark.',
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;frame.classList.remove('live')});
 canvas.addEventListener('webglcontextrestored',()=>{init();wake()});
 /* The Kimi contour field is rendered independently of the logo, at a lower cadence. */
-function drawField(ctx,{width,height,time,glow,coarse,approach,dial}){
+function drawField(ctx,{width,height,time,glow,coarse,approach,dial,steps}){
  if(!ctx||!width||!height)return;
  ctx.clearRect(0,0,width,height);
  const t=time*.33,ratio=height/width;
@@ -139,8 +140,8 @@ function drawField(ctx,{width,height,time,glow,coarse,approach,dial}){
  ctx.beginPath();
  for(let i=-26;i<37;i++){
   const l=i/25;
-  for(let j=0;j<=110;j++){
-   const s=j/110,u=s*1.18-.09;
+  for(let j=0;j<=steps;j++){
+   const s=j/steps,u=s*1.18-.09;
    const wobble=.023*Math.sin(u*8+t+l*1.7)+.015*dial.x;
    const bend=.24*Math.cos(u*4.4+.8+l*.85+t*.32)+.113*Math.cos(u*8.9+l*1.13+t*.42);
    const h=.5+l*.79+bend+wobble;
@@ -166,7 +167,7 @@ function drawField(ctx,{width,height,time,glow,coarse,approach,dial}){
 // The decorative line field is independent of the WebGL logo. Keep its
 // original cadence, path and pixel density without queuing stale scroll states.
 function contour(){
- const state={width,height,density,time,glow,coarse,approach,dial:{x:dial.x,y:dial.y}};
+ const state={width,height,density,time,glow,coarse,approach,steps:phone?.budget.contour||110,dial:{x:dial.x,y:dial.y}};
  if(!worker){drawField(ctx,state);return}
  if(painting){pending=state;return}
  painting=true;worker.postMessage(state)
@@ -217,9 +218,10 @@ function startField(){
  }catch{localField()}finally{if(url)URL.revokeObjectURL(url)}
 }
 function size(){
+ if(phone)quality=reduce()?1:phone.budget.logo;
  const dpr=Math.max(.9,quality*Math.min(Math.max(coarse?1:1.28,devicePixelRatio||1),coarse?1.5:1.85)),w=frame.offsetWidth;
  const side=Math.min(1470,Math.round(w*dpr));
- density=Math.min(dpr,1.25);
+ density=Math.min(dpr,phone&&!reduce()?1.25*quality:1.25);
  width=field.clientWidth;height=field.clientHeight;
  const w2=Math.round(width*density),h2=Math.round(height*density);
  if(canvas.width===side&&canvas.height===side&&fw===w2&&fh===h2)return;
@@ -241,7 +243,7 @@ function tick(stamp){
  const ambient=stamp-Math.max(started,activity)>2100;
  if(!paused&&stamp-last<(ambient&&!dragging?30:14)){wake();return}
  approach=paused?0:Math.min(1,scrollY/Math.max(1,innerHeight*.62));
- if(!paused&&last&&stamp-last>46&&stamp-last<160&&quality>.68){
+ if(!phone&&!paused&&last&&stamp-last>46&&stamp-last<160&&quality>.68){
   if(++slow>22){quality*=.8;slow=0;size()}
  }else slow=Math.max(0,slow-.3);
  const dt=Math.min(.054,Math.max(0,(stamp-last)/1000));last=stamp;
@@ -257,7 +259,7 @@ function tick(stamp){
  if(approach>0&&approach<1)glow=Math.max(glow,.52*Math.sin(approach*Math.PI));
  if(draw)draw(yaw,pitch,roll,split,dial.grid);
  else fallback.style.transform='perspective(900px) rotateX('+pitch+'rad) rotateY('+yaw+'rad) rotate(-.145rad)';
- if(stamp-contourAt>65||paused){contourAt=stamp;contour()}
+ if(stamp-contourAt>(phone?.light?82:65)||paused){contourAt=stamp;contour()}
  if(!paused)wake();
 }
 // Pause the GPU when a dialog covers the logo, including nested film players.
@@ -281,7 +283,12 @@ doc.addEventListener('visibilitychange',()=>{
 });
 const sizes=new ResizeObserver(size);
 sizes.observe(frame);sizes.observe(field);startField();
-new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;wake()}).observe(frame);
+new IntersectionObserver(entries=>{
+ visible=entries[entries.length-1].isIntersecting;
+ // Update the drawing buffer on entry, never midway through a drag.
+ if(phone&&visible&&!doc.hidden)size();
+ wake()
+}).observe(frame);
 const opening=frame.closest('.opening');
 if(coarse&&opening)new IntersectionObserver(entries=>{
  opening.classList.toggle('away',!entries[entries.length-1].isIntersecting)

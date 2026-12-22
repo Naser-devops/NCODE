@@ -244,6 +244,7 @@ function cpu(canvas){
  }
 }
 window.NcodeDepth=(holder)=>{
+ const phone=window.NcodePhone;
  let node=holder.querySelector('canvas'),draw=null,quality=1,slow=0,last=0;
  const weak=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4;
  let task=null,ready=null;
@@ -279,7 +280,10 @@ window.NcodeDepth=(holder)=>{
   const w=holder.clientWidth,h=holder.clientHeight;
   if(!w||!h)return;
   if(!last&&weak)quality=.73;
-  const scale=Math.min(devicePixelRatio,weak?1:1.6,Math.sqrt((weak?282000:1180000)/(w*h)));
+  // Keep the same projection and aspect ratio. Canvas allocation changes
+  // only on preparation / resize; adjust particle work during the flight.
+  const cap=Math.min(devicePixelRatio,weak?1:1.6,Math.sqrt((weak?282000:1180000)/(w*h)));
+  const scale=phone?cap*Math.max(weak?.91:0,phone.budget.depth):cap;
   const x=Math.round(w*scale),y=Math.round(h*scale);
   if(node.width!==x||node.height!==y){node.width=x;node.height=y}
  };
@@ -311,8 +315,13 @@ window.NcodeDepth=(holder)=>{
   const cam=-18.9+7.6*ramp(t,.018,.363)+5.91*ramp(t,.302,.66)+8.1*ramp(t,.623,.81);
   const tilt=1.296-.216*ramp(t,.035,.354)-.274*ramp(t,.318,.668)-.806*ramp(t,.601,.771);
   const angle=-.45+1.4*ramp(t,.15,.47)+2.2*ramp(t,.48,.92);
-  draw(t,cam,tilt,angle,spin,Math.min(1,Math.abs(velocity)*17+.19*ramp(t,.25,.61)),quality)
+  // Leave the four continuous helices intact. Only the independent dust
+  // and trails use the adaptive budget, with no hard cut in density.
+  const target=phone?Math.max(.51,quality*phone.budget.particles):quality;
+  if(phone)density+=Math.max(-.018,Math.min(.018,target-density));
+  draw(t,cam,tilt,angle,spin,Math.min(1,Math.abs(velocity)*17+.19*ramp(t,.25,.61)),phone?density:quality)
  }
+ let density=phone?(weak?.73:1)*phone.budget.particles:1;
  // Release the drawing surface while the browser is in the background.
  // Keep geometry and shaders so returning doesn't require recompiling them.
  function suspend(){

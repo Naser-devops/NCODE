@@ -18,6 +18,7 @@ window.NcodeCinema=function({translate:T,icon,open}){
        screen=$('.cinema-projection'),watch=$('.cinema-watch'),hold=$('.cinema-hold'),
        movie=document.getElementById('movie'),rail=$('#screenings'),info=$('.cinema-copy');
  const connection=navigator.connection;
+ const phone=window.NcodePhone;
  const showThumbs=matchMedia('(min-width:981px) and (min-height:640px)');
  const portrait=matchMedia('(max-width:600px) and (min-height:600px) and (max-aspect-ratio:3/5) and (min-resolution:2dppx)');
  const light=()=>connection?.saveData || /(^|-)2g/.test(connection?.effectiveType||'');
@@ -116,7 +117,9 @@ window.NcodeCinema=function({translate:T,icon,open}){
     const at=Math.min(9,Math.floor(10*v.currentTime/v.duration));
     if(at!==cue){spill.style.setProperty('--spill','rgb('+track[at]+')');cue=at}
    };
-   v.src='films/'+current+'-loop.mp4';aperture.append(v);
+   // Choose once per preview, never restart a playing decoder on a tier change.
+   const folder=phone&&!phone.full?'films/handset/':'films/';
+   v.src=folder+current+'-loop.mp4';aperture.append(v);
    v.play().catch(fallback)
   };
   pending=setTimeout(startPreview,190)
@@ -132,7 +135,8 @@ window.NcodeCinema=function({translate:T,icon,open}){
   if(!plate||!id)return;
   if(portrait.matches&&!light()){
    plate.removeAttribute('srcset');
-   plate.src='art/mobile/'+id+'-world.webp'
+   const folder=phone&&!phone.full?'art/handset/':'art/mobile/';
+   plate.src=folder+id+'-world.webp'
   }else{
    plate.sizes='100vw';
    if(!light())plate.srcset='art/'+id+'-world-sm.webp 820w, art/'+id+'-world.webp 1672w';
@@ -160,6 +164,12 @@ window.NcodeCinema=function({translate:T,icon,open}){
    aperture.insertBefore(poster,aperture.querySelector('video'));
    const clear=()=>prior.forEach(p=>p.remove());
    if(!prior.length||!direction||!canMove()||!poster.animate){clear();return}
+   if(phone?.light){
+    const fade=poster.animate([{opacity:.12,transform:'translateX('+(direction*6)+'%)'},{opacity:1,transform:'none'}],
+     {duration:250,easing:'ease-out'});
+    fade.onfinish=fade.oncancel=clear;animations.push(fade);
+    return
+   }
    const side=direction>0?'100%':'0%', seam=direction>0?'92%':'8%';
    const reveal=poster.animate([
     {clipPath:'polygon('+seam+' 0,'+side+' 0,'+side+' 100%,'+side+' 100%)',transform:'scale(1.09)'},
@@ -182,7 +192,7 @@ window.NcodeCinema=function({translate:T,icon,open}){
   };
   plate.onerror=()=>{
    if(id!==current||set.lastElementChild!==plate)return;
-   if(plate.src.includes('/mobile/'))plate.src='art/'+id+'-world-sm.webp';
+   if(plate.src.includes('/mobile/')||plate.src.includes('/handset/'))plate.src='art/'+id+'-world-sm.webp';
    else set.replaceChildren()
   };
   background(plate,id);
@@ -213,6 +223,11 @@ window.NcodeCinema=function({translate:T,icon,open}){
  function cut(dir){
   cancelCuts();
   if(!canMove()||!pin.animate)return;
+  if(phone?.light){
+   animations=[info.animate([{opacity:.25,transform:'translateY('+(dir*12)+'px)'},{opacity:1,transform:'none'}],
+    {duration:260,easing:'ease-out'})];
+   return
+  }
   const options={duration:440,easing:'cubic-bezier(.16,.76,.18,1)'};
   animations=[
    info.animate([{opacity:.2,transform:'translateY('+(dir*18)+'px)',clipPath:'inset(0 0 35%)'},
@@ -247,8 +262,8 @@ window.NcodeCinema=function({translate:T,icon,open}){
   const now=performance.now(),dt=now-stamp;
   if(previousOffset!==null&&offset!==previousOffset&&dt>0){
    const leaving=offset<0||offset>total*stride;
-   const rushing=Math.abs(offset-previousOffset)*1050>stride*dt;
-   if(leaving||rushing)deferUntil=now+220
+   const rushing=Math.abs(offset-previousOffset)*(phone?1750:1050)>stride*dt;
+   if(leaving||rushing||phone?.light)deferUntil=now+(phone?280:220)
   }
   previousOffset=offset;stamp=now;
   const i=Math.max(0,Math.min(total-1,Math.floor(offset/stride)));
@@ -256,7 +271,10 @@ window.NcodeCinema=function({translate:T,icon,open}){
   if(active&&!still()&&!light()&&!paused){
    const t=Math.max(-.5,Math.min(.5,offset/stride-index-.5));
    const shift='0 '+(t*-2.4).toFixed(2)+'%';
-   for(const image of set.children)image.style.translate=shift
+   // The outgoing plate is already fading. Move only the visible one.
+   if(phone){
+    if(set.lastElementChild)set.lastElementChild.style.translate=shift
+   }else for(const image of set.children)image.style.translate=shift
   }
  }
  function queue(){if(!raf&&near)raf=requestAnimationFrame(readScroll)}
