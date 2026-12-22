@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCODE DIGITAL — Web, Identity & Motion Studio</title>
+<meta name="description" content="Explore NCODE DIGITAL’s websites, visual identities, 3D and motion work. See live projects and get in touch with the studio.">
+<meta name="theme-color" content="#f4f6fa">
+<link rel="icon" href="assets/n.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/studio.css">
+<link rel="stylesheet" href="css/exhibit.css">
+<link rel="stylesheet" href="css/selected.css">
+<link rel="stylesheet" href="css/cinema.css">
+
+<link rel="stylesheet" href="css/stack.css">
+<link rel="stylesheet" href="css/journey.css">
+<link rel="stylesheet" href="css/chapters.css">
+<link rel="stylesheet" href="css/finish.css">
+<link rel="stylesheet" href="css/prism.css">
+<script>
+(() => {
+ const root=document.documentElement;
+ let motion;
+ try{
+  if(localStorage.getItem('nc-lang')==='ar'){root.lang='ar';root.dir='rtl'}
+  motion=localStorage.getItem('nc-motion')
+ }catch{}
+ if(motion==='on')root.classList.add('active-motion');
+ else if(motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)root.classList.add('still')
+})();
+</script>
+<script defer src="js/projects.js"></script>
+<script defer src="js/mark.js"></script>
+<script defer src="js/captions.js"></script>
+<script defer src="js/film-captions.js"></script>
+<script defer src="js/cases.js"></script>
+<script defer src="js/depth.js"></script>
+<script defer src="js/selected.js"></script>
+<script defer src="js/cinema.js"></script>
+<script defer src="js/stack.js"></script>
+<script defer src="js/journey.js"></script>
+<script defer src="js/chapters.js"></script>
+<script defer src="js/fieldnotes.js"></script>
+<script defer src="js/studio.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="arr" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 2v19m-8-8 8 8 8-8"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.4" ry="9.5"/><path d="M2.5 12h19"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7.2v10L12 22l9.2-4.8v-10zM3 7.3l9 5.2 9-5.2M12 12.5V22"/></symbol>
+<symbol id="net" viewBox="0 0 24 24"><path d="M12 2 2.8 7.2v10L12 22l9.2-4.8v-10zM3 7.3l9 5.2 9-5.2M12 12.5V22M7.4 4.6l9.2 5.2v9.8M16.6 4.6 7.4 9.8v9.8m-4.6-7.4 9.2 5 9.2-5"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="rotate" viewBox="0 0 28 24"><path d="M10 6C5 6.6 1 8.7 1 12c0 3.7 5.6 6 13 6s13-2.3 13-6c0-3.2-4-5.6-10-6m-3 8 4 4-4 4"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></symbol>
+
+</svg>
+<a href="#work" class="skip" data-ar="تخطَّ إلى الأعمال">Skip to work</a>
+<header class="top wrap" id="top">
+<a class="brand" href="#home" aria-label="NCODE DIGITAL"><img width="41" height="41" src="assets/n.svg" alt=""><span>NCODE<small>DIGITAL</small></span></a>
+<nav id="nav" aria-label="Main" data-label="التنقل الرئيسي">
+<a href="#work" data-ar="الأعمال">Work</a><a href="#films" data-ar="الأفلام">Films</a><a href="#contact" data-ar="التواصل">Contact</a>
+</nav>
+<div class="actions">
+<button id="language"><svg><use href="#globe"/></svg><span lang="ar">عربي</span></button>
+<a class="pill ink" aria-label="Start a project" data-label="ابدأ مشروعك" id="new-project" aria-haspopup="dialog" href="https://www.instagram.com/ncode.digital/" target="_blank" rel="noopener"><span data-ar="ابدأ مشروعك">Start a project</span><span class="small-cta" data-ar="تواصل">Let’s talk</span><svg><use href="#arr"/></svg></a>
+<button id="menu" aria-label="Menu" data-label="القائمة" aria-controls="nav" aria-expanded="false"><span></span><span></span></button>
+</div>
+</header>
+<main>
+<div class="opening" id="home">
+<section class="hero wrap" aria-labelledby="name">
+<canvas class="field" id="field" aria-hidden="true"></canvas>
+<div class="hero-content">
+<div class="hero-type">
+<div class="over kicker"><i></i><span data-ar="استوديو تصميم وتطوير">Design &amp; development studio</span></div>
+<h1 dir="ltr" id="name" aria-label="NCODE DIGITAL"><span><b>NCODE</b></span><span><b>DIGITAL<i></i></b></span></h1>
+</div>
+<div class="intro">
+<p data-ar="نصمّم الهوية ونطوّر المواقع وننتج أفلامًا ثلاثية الأبعاد تحكي قصة علامتك.">We build websites, brand identities and 3D films that tell your story.</p>
+<div class="buttons"><a href="#work" class="pill blue"><span data-ar="استكشف أعمالنا">Explore work</span><svg><use href="#down"/></svg></a>
+<button id="film"><i><svg><use href="#play"/></svg></i><span data-ar="شاهد الريل">Play reel</span></button></div>
+</div></div>
+<div id="art">
+<div class="orb"></div><div class="shadow"></div>
+<div id="object" role="group" tabindex="0" aria-label="3D NCODE logo. Drag or use the arrow keys to rotate. Home resets the angle." data-label="شعار إن كود المجسّم. اسحب أو استخدم الأسهم للتدوير واضغط Home لإعادة ضبط الزاوية.">
+<svg id="fallback" aria-hidden="true" viewBox="-20 -18 190 184">
+<defs>
+<linearGradient id="al" x2=".85" y2=".6"><stop stop-color="#758393"/><stop offset=".22" stop-color="white"/><stop offset=".49" stop-color="#aebacc"/><stop offset=".68" stop-color="white"/><stop offset="1" stop-color="#8895a8"/></linearGradient>
+<linearGradient id="co" x1="0" x2="1" y2="1"><stop stop-color="#4ff"/><stop offset=".46" stop-color="#005cff"/><stop offset=".68" stop-color="#002bea"/><stop offset=".97" stop-color="#031178"/></linearGradient>
+</defs>
+<g class="half1"><path fill="#566070" d="M0 21 13 15 47 0 111 35V74L100 78 45 42V110L34 114 13 131 0 137Z"/><path stroke="#eef5ff" stroke-width=".9" fill="url(#al)" d="M0 21 37 0 100 39V78L34 36V114L0 137Z"/></g>
+<g class="half2"><path fill="#00179c" d="M144 0 154 -3V110L117 136 106 141 48 104V67L58 63 110 96V21Z"/><path stroke="#1181ff" stroke-width=".8" fill="url(#co)" d="M144 0V115L106 141L48 104V67L110 105V21Z"/></g>
+</svg>
+<canvas id="logo" aria-hidden="true"></canvas>
+<svg id="sketch" aria-hidden="true" viewBox="-20 -18 190 184"><path pathLength="1" d="M0 137V21L37 0 100 39V78L34 36V114Z M144 0V115L106 141L48 104V67L110 105V21Z"/></svg>
+</div>
+<div class="display-modes" role="group" aria-label="Logo finish" data-label="مظهر الشعار">
+<button aria-pressed="true" aria-label="Solid" data-label="مجسّم"><svg><use href="#cube"/></svg></button>
+<button aria-pressed="false" aria-label="Wireframe" data-label="شبكي"><svg><use href="#net"/></svg></button>
+<button aria-pressed="false" aria-label="Exploded" data-label="مفكّك"><svg><use href="#layers"/></svg></button>
+</div>
+<div class="rotate-hint"><svg><use href="#rotate"/></svg><span data-ar="اسحب للتدوير">Drag to rotate</span></div>
+</div>
+<div class="hero-bottom">
+<a href="#vortex" class="scroll over"><svg><use href="#down"/></svg><span data-ar="شاهد الانتقال">See the transition</span></a>
+<button id="motion" class="over"><svg><use href="#pause"/></svg><span>Motion on</span></button>
+</div>
+</section></div>
+<div class="exhibition">
+<section class="work" id="work" aria-labelledby="selected-title">
+<div class="work-pin">
+<div class="work-sky" aria-hidden="true"></div>
+<div class="passage" aria-hidden="true"><canvas></canvas><div class="throat"></div></div>
+<div class="radiance" aria-hidden="true" hidden></div>
+<header class="work-bar">
+ <h2 id="selected-title" data-ar="الأعمال">Work</h2><span dir="ltr" id="work-count"></span>
+ <button type="button" class="find" aria-controls="finder" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span data-ar="دليل المشاريع">Project index</span></button>
+</header>
+<div class="dive-caption" aria-hidden="true"><span data-ar="أعمال">Selected</span> <span data-ar="مختارة">work</span><sup dir="ltr"></sup></div>
+<button type="button" class="dive-go"><span data-ar="انتقل للمشاريع">Skip to projects</span><svg aria-hidden="true"><use href="#down"/></svg></button>
+<div id="features" inert>
+ <div class="reel-names" aria-hidden="true" dir="ltr"></div>
+ <div class="reel-track" dir="ltr"></div>
+ <div class="lens-cursor" aria-hidden="true" hidden><span data-ar="افتح المشروع">Open project</span><svg><use href="#arr"/></svg></div>
+ <div class="reel-controls">
+ <button type="button" aria-label="Previous project" data-label="المشروع السابق"><svg aria-hidden="true"><use href="#down"/></svg></button>
+ <button type="button" aria-label="Next project" data-label="المشروع التالي"><svg aria-hidden="true"><use href="#down"/></svg></button></div>
+ <div class="work-index" role="group" aria-label="Select project" data-label="اختر مشروعًا"></div>
+ <div class="work-text" aria-live="polite" aria-atomic="true"></div>
+</div>
+</div>
+</section></div>
+<section class="films" id="films" aria-labelledby="film-title">
+ <div class="cinema-pin">
+  <a href="#contact" class="cinema-skip" data-ar="تخطَّ الأفلام">Skip films</a>
+  <div class="cinema-set" aria-hidden="true"></div>
+  
+  <div class="cinema-lights" aria-hidden="true"></div>
+  <div class="cinema-stage">
+   <div class="cinema-mast">
+    <h2 id="film-title" lang="en" dir="ltr"><svg viewBox="0 0 144 141" aria-hidden="true" stroke="none"><path fill="currentColor" d="M0 21 37 0 100 39V78L34 36V114L0 137Z"/><path fill="#396eff" d="M144 0V115L106 141L48 104V67L110 105V21Z"/></svg>NCODE CINEMA</h2>
+    <span class="cinema-discipline" data-ar="أفلام وتحريك">Motion &amp; CGI</span>
+    <span class="cinema-count" dir="ltr" aria-hidden="true"><b>01</b><i></i>03</span>
+   </div>
+   <div class="cinema-main">
+    <div class="cinema-info">
+     <div class="cinema-copy" aria-live="polite" aria-atomic="true">
+      <h3 id="cinema-name"></h3>
+      <p class="cinema-meta"><span></span><time dir="ltr"></time></p>
+      <p class="cinema-story"></p>
+     </div>
+     <div class="cinema-actions">
+      <button type="button" class="cinema-watch" aria-haspopup="dialog" aria-describedby="cinema-name"><svg aria-hidden="true"><use href="#play"/></svg><span data-ar="شاهد الفيلم">Watch Film</span></button>
+      <button type="button" class="cinema-hold" hidden></button>
+     </div>
+    </div>
+    <button class="cinema-projection" type="button" aria-haspopup="dialog"><span class="cinema-aperture"></span></button>
+     <div class="rushes" role="group" aria-label="Jump to a scene" data-label="اختر مشهداً من الفيلم"></div>
+   </div>
+   <div class="cinema-base">
+    <div id="screenings" role="group" data-label="اختر الفيلم" aria-label="Select film"></div>
+    <div class="cinema-nav">
+     <button type="button" data-label="الفيلم السابق" aria-label="Previous film"><svg aria-hidden="true"><use href="#down"/></svg></button>
+     <button type="button" data-label="الفيلم التالي" aria-label="Next film"><svg aria-hidden="true"><use href="#down"/></svg></button>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+<footer id="contact" class="wrap">
+<div class="contact-sky" aria-hidden="true"><div class="contact-rings"><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i></div><img loading="lazy" decoding="async" src="art/nc-fold-left.svg" alt="" width="420" height="420"><img loading="lazy" decoding="async" src="art/nc-fold-right.svg" alt="" width="420" height="420"></div>
+<div class="over kicker"><i></i><span data-ar="تواصل معنا">Contact the studio</span></div>
+<h2 data-ar="خلّينا نبدأ.">Let’s build something.</h2>
+<div id="contact-note"></div>
+<div class="contact-links"><a class="pill" href="https://www.instagram.com/ncode.digital/" target="_blank" rel="noopener"><span data-ar="ابدأ مشروعك على إنستغرام">Start a project on Instagram</span><svg><use href="#arr"/></svg></a>
+<a class="line-link" href="https://www.facebook.com/profile.php?id=61597668260047" target="_blank" rel="noopener">Facebook <svg><use href="#arr"/></svg></a></div>
+   <div class="team"><span data-ar="روابط الفريق">Our team</span><a href="https://github.com/Naser-devops" target="_blank" rel="noopener">GitHub <svg aria-hidden="true"><use href="#arr"/></svg></a><a href="https://www.linkedin.com/in/naser-cloud/" target="_blank" rel="noopener">LinkedIn <svg aria-hidden="true"><use href="#arr"/></svg></a></div>
+<div class="foot"><strong>© NCODE DIGITAL</strong><a class="over" href="#home"><span data-ar="للأعلى">Back to top</span><svg><use href="#down"/></svg></a></div>
+</footer>
+</main>
+<dialog id="finder" aria-labelledby="finder-title">
+<div class="finder-head"><h2 id="finder-title" data-ar="دليل المشاريع">Project index</h2><span role="status" id="count"></span><button type="button" class="close" aria-label="Close" data-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+<div class="tools">
+<label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="search" placeholder="Search by goal, name or technology" aria-label="Search by goal, name or technology" data-label="ابحث بالحاجة أو المشروع أو التقنية"></label>
+<select id="category" aria-label="Filter by discipline" data-label="التصفية حسب المجال"></select>
+</div>
+<div id="paths"></div><div id="film-matches"></div>
+<div id="list"></div>
+</dialog>
+<dialog id="detail"><div class="modal-bar"><span class="over" id="modal-label"></span><button aria-label="Close" data-label="إغلاق" class="close"><svg><use href="#close"/></svg></button></div><div id="inside"></div></dialog>
+<dialog id="brief"><button type="button" class="close" aria-label="Close" data-label="إغلاق"><svg><use href="#close"/></svg></button><div id="draft"></div></dialog>
+<dialog id="movie" aria-label="NCODE DIGITAL reel" data-label="فيديو إن كود ديجيتال"><button aria-label="Close" data-label="إغلاق" class="close"><svg><use href="#close"/></svg></button>
+<video controls playsinline preload="none" aria-label="NCODE DIGITAL"></video></dialog>
+<noscript><a href="https://github.com/Naser-devops">View all projects on GitHub</a></noscript>
+</body></html>

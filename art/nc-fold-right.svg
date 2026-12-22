@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-35 -30 216 216">
+<defs>
+ <linearGradient id="silver" x1=".15" x2=".65" y2="1">
+ <stop stop-color="#849ebc"/><stop offset=".14" stop-color="#f7feff"/><stop offset=".33" stop-color="#e6ecff"/><stop offset=".51" stop-color="#b2c9ff"/><stop offset=".54" stop-color="#f8fbff"/><stop offset=".94" stop-color="#839ac4"/><stop offset="1" stop-color="#fff"/>
+ </linearGradient>
+ <linearGradient id="side" x2="0.16" y2="1">
+ <stop stop-color="#dfe9ff"/><stop offset=".23" stop-color="#4a659d"/><stop offset=".47" stop-color="#0a1750"/><stop offset=".52" stop-color="#357aff"/><stop offset=".78" stop-color="#001345"/><stop offset="1" stop-color="#468cff"/>
+ </linearGradient>
+ <linearGradient id="blue" x2="1" y2=".7">
+ <stop stop-color="#447eff"/><stop offset=".28" stop-color="#d1e9ff"/><stop offset=".43" stop-color="#77baff"/><stop offset=".67" stop-color="#2167ff"/><stop offset=".96" stop-color="#8ebdff"/>
+ </linearGradient>
+ <linearGradient id="glint" x2=".26" y2="1">
+ <stop stop-color="#fff"/><stop offset=".36" stop-color="#d7e7ff"/><stop offset=".62" stop-color="#6885c3"/><stop offset="1" stop-color="white"/>
+ </linearGradient>
+ <path id="a" d="M0 21 37 0 100 39V78L34 36V114L0 137Z"/>
+ <path id="b" d="M144 0V115L106 141L48 104V67L110 105V21Z"/>
+</defs>
+<g transform="translate(1 -6) rotate(-13 72 70) skewY(2)" stroke-linejoin="round">
+<g fill="url(#side)" stroke="#5782e7" stroke-width=".4">
+  <path d="M144 0L158 9V125L120 150L106 141L144 115ZM48 104L62 113 120 150 106 141ZM110 21L122 27V112L110 105Z"/>
+</g>
+<g stroke="url(#glint)" stroke-width="1"><use xlink:href="#b" fill="url(#blue)"/></g>
+<path d="M110 105V21L144 0V115L106 141Z" fill="url(#silver)" opacity=".85"/>
+<path d="M110 105V21L144 0M48 104L106 141L144 115" stroke="#fff" fill="none" stroke-width="1"/>
+</g></svg>

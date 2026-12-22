@@ -1,0 +1,204 @@
+/* Continuity from the first frame through the closing mark. */
+html,body,dialog,dialog *{scrollbar-width:none}
+::-webkit-scrollbar{display:none;width:0;height:0}
+/* Height settles before the sticky stage meets the navigation. */
+.top{transition:height .32s var(--timing),background-color .24s,box-shadow .24s,transform .5s,color .18s}
+.top.scrolled:not(.open){background-color:#f5f8fd;box-shadow:0 1px 0 #1a345218}
+.top .brand img{transition:filter .24s}
+.top:not(.open) .actions .ink{transition:background-color .25s,transform .25s,min-height .32s var(--timing)}
+.top.night:not(.open){height:64px;background-color:#030711;color:#f4f8ff;box-shadow:0 1px 0 #a4bcea26}
+.top.night:not(.open) .brand small{color:#c5d8ff}
+.top.night:not(.open) .actions .ink:hover{background-color:#315ffd}
+.top.night.exposed:not(.open){background-color:#f8fbff;color:#07152d;box-shadow:0 1px 0 #16386221}
+.top.night.exposed:not(.open) .brand small,.top.night.exposed:not(.open) nav a.current{color:#143aa9}
+.top.night.exposed:not(.open) #menu span{background:currentColor}
+.top.night.exposed:not(.open) :focus-visible{outline-color:#164dff}
+.top.night:not(.open) .ink{background:#164dff;color:white;min-height:40px}
+.top.night:not(.open) .brand img{filter:drop-shadow(0 0 1.5px #c6deff)}
+.top.night:not(.open) #menu span{background:white}
+.top.night:not(.open) nav a.current{color:#abcbff}
+.top.night:not(.open) nav a:after{bottom:2px;background:#5789ff}
+.top.night:not(.open) :focus-visible{outline-color:#c7d7ff}
+@media(max-width:760px),(max-aspect-ratio:4/5) and (max-width:1050px){.top.night:not(.open){height:60px}}
+@media(max-height:520px) and (orientation:landscape){.top.night:not(.open){height:58px}}
+/* A shorter three-film timeline. Preserve the artwork and 9:16 projection. */
+#films {--stride:clamp(216px,36svh,600px);--edge:var(--pad);--base:clamp(86px,14svh,164px)}
+.cinema-pin{background:#02050c}
+#films .cinema-watch{background:#104fff;color:white;font-weight:800}
+#films .cinema-watch:is(:hover,:focus-visible){background:white;color:#071742}
+#films .cinema-projection:before{opacity:1}
+#films .cinema-lights{box-shadow:inset 0 -7svh 10svh #02081c88}
+#screenings .film-item [data-thumb]{width:clamp(31px,2.9vw,64px);height:clamp(37px,5.4svh,80px);object-fit:cover;border-radius:2px;opacity:.65;transition:opacity .35s,transform .4s var(--flight)}
+#screenings .film-item time{font:600 12px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums;margin-inline-start:auto;color:#cddaf3}
+#films #screenings .film-item{gap:clamp(9px,.87vw,18px);font-size:clamp(14px,1.14vw,25px);line-height:1.35}
+#screenings .film-item:is([aria-current=true],:hover) img{opacity:1;transform:translateY(-2px)}
+#films .film-item span{color:#b7c9ec}
+#films .cinema-count i{background:#93b6ff}
+#films .cinema-count{font-variant-numeric:tabular-nums}
+#films .film-item[aria-current=true]:after{background:#609bff}
+#films .cinema-nav button{border-color:#deebff90}
+@media(min-width:1081px) and (min-height:671px){
+ #films .cinema-meta{font-size:clamp(14px,1.12vw,22px)}
+ #films .cinema-meta:before{content:'';width:28px;height:7px;background:repeating-linear-gradient(110deg,#9bbfff 0 3px,transparent 3px 6px)}
+ #films .cinema-projection{box-shadow:0 38px 66px -35px #000c}
+ #films .cinema-projection:after{content:'';pointer-events:none;position:absolute;top:4%;bottom:4%;inset-inline-end:-18px;width:5px;background:repeating-linear-gradient(#e1e9ff7d 0 7px,transparent 7px 16px);mask-image:linear-gradient(transparent,#000 20% 80%,transparent)}
+}
+@media(max-width:1200px){#screenings .film-item time{display:none}}
+@media(max-width:980px),(max-height:639px){
+ #screenings .film-item [data-thumb]{display:none}
+ #films #screenings .film-item{gap:6px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ #films{--base:clamp(69px,10svh,90px);--edge:5vw}
+ #films #screenings .film-item{font-size:clamp(12px,3.1vw,16px);letter-spacing:0;gap:5px}
+ #films .cinema-watch{min-height:44px}
+}
+@media(max-height:460px){#films{--base:60px}#films #screenings .film-item{font-size:12px}}
+#films{--head:64px;background:#02050c}
+#films .cinema-lights{box-shadow:inset 0 -12svh 11svh -4svh #02050c,inset 0 12svh 11svh -5svh #02050c}
+#films .cinema-pin:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#02050c 0%,transparent 16%,transparent 94%,#02050c);z-index:-1}
+#films .cinema-projection{box-shadow:0 0 0 1px #eef6ff7a,0 42px 52px -24px #000e,-6px 0 1px -2px #0d193195}
+#films .cinema-projection:after{background:none}
+#films .cinema-aperture{overflow:hidden}
+#films .cinema-base{border-top:1px solid #b8d1ff35}
+#films .cinema-mast{position:relative;z-index:3}
+/* A grid item accepts z-index without position:relative. Let the portrait
+   arrows use the whole stage as their containing block, not its bottom row. */
+#films .cinema-base{z-index:3}
+#films .cinema-set{opacity:calc(.94 - var(--curtain,0)*.92)}
+#films .cinema-stage{scale:calc(1 - .095*var(--curtain,0));transform-origin:center bottom}
+#films .cinema-main{perspective:1500px}
+.rushes{display:grid;gap:clamp(8px,1.5vh,21px);justify-self:end;align-self:center;transform:translateY(calc(var(--top-row)*-.3))}
+.rushes button{position:relative;isolation:isolate;width:clamp(61px,6vw,106px);height:min(14svh,10vw);overflow:hidden;border:1px solid #d9e6ff5c;display:flex;align-items:end;background:#070c1a;padding:7px;justify-content:start;min-height:46px}
+.rushes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.92;transition:transform .33s var(--flight)}
+.rushes button:before{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#020717f0);z-index:0}
+.rushes span{position:relative;background:#020915bc;padding:2px 3px;font:650 12px/1 Manrope,sans-serif;color:white}
+.rushes button:is(:hover,:focus-visible){border-color:white}
+.rushes button:is(:hover,:focus-visible) img{transform:scale(1.1)}
+.rushes[hidden]{display:none}
+@media(min-width:981px) and (min-height:650px){
+ #films .cinema-main{grid-template-columns:47% 43% 10%}
+ #films .cinema-set img{transform-origin:center}
+}
+@media(max-width:980px),(max-height:640px){.rushes{display:none}}
+@media(max-width:760px),(max-aspect-ratio:4/5) and (max-width:1050px){#films{--head:60px}}
+/* Match cinema.css when the main stage stacks, including tall iPads. */
+@media(orientation:portrait) and (max-width:760px) and (min-width:360px) and (min-height:715px),
+      (max-aspect-ratio:4/5) and (min-width:360px) and (min-height:715px){
+ #films .cinema-main{position:relative}
+ #films .cinema-nav{top:calc(var(--stage) - var(--base) - var(--meta) - 96px)}
+ #films .rushes:not([hidden]){display:grid;position:absolute;inset-inline-end:0;top:4%;transform:none;gap:9px}
+ .rushes button{width:clamp(44px,12vw,72px);height:8.6svh;padding:4px;justify-content:center}
+ .rushes span{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:520px){#films{--head:58px}}
+:root.still #films .cinema-stage{scale:1}
+:root.still #films .cinema-set{opacity:1}
+/* The index is a searchable jump palette, outside the scroll journey. */
+#finder{width:min(890px,94vw);background:#071122;color:#f8faff;border:1px solid #748baf66;max-height:89svh;max-width:none;padding:0 clamp(16px,3.4vw,44px) 20px;overscroll-behavior:contain;color-scheme:dark}
+#finder .finder-head{display:flex;align-items:center;gap:17px;padding-block:16px;position:sticky;top:0;background:#071122;z-index:3}
+#finder .close{margin-inline-start:auto;border-radius:50%}
+#finder #finder-title{font:700 clamp(22px,3vw,39px)/1.32 var(--sans);letter-spacing:-.035em;text-transform:none}
+#finder-title:lang(ar){letter-spacing:0!important}
+#count{direction:ltr;font:600 13px Manrope,sans-serif;color:#a3bbef}
+#finder .tools{margin:0 0 9px;gap:10px}
+#finder :is(input,select){background:none;color:white;outline-offset:2px;min-height:48px;font:550 16px var(--sans);border:none}
+#finder .tools label,#finder .tools select{background:#13213d;border:none;padding:0 12px;min-width:0}
+#finder .tools label{flex:1}
+#finder .tools option{background:#13213d}
+#finder input{width:100%;min-width:0}
+#finder input::placeholder{color:#bacaf0}
+#finder #paths,#finder #film-matches{display:flex;align-items:center;gap:0 18px;flex-wrap:wrap}
+#finder #paths{margin-bottom:9px}
+#finder #paths button,#finder #film-matches button,#finder .no-results{color:#cbd8ec;min-height:44px;font-size:14px}
+#finder #paths button[aria-pressed=true]{color:white;text-decoration:underline 2px #4f87ff;text-underline-offset:6px}
+#finder #paths [hidden]{display:none}
+#finder :focus-visible{outline:2px solid #95beff;outline-offset:1px}
+#finder #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+#finder .row{border:0;border-top:1px solid #d7e8ff3d;text-align:start;display:grid;align-items:center;grid-template-columns:64px minmax(0,1fr) 22px;padding:10px 2px;gap:13px;color:#fff;min-height:72px;background:none}
+#finder .row:hover{background:#0f254c}
+#finder .row strong,#finder .row small{display:block;color:inherit;font:700 16px/1.35 var(--sans);letter-spacing:0;overflow-wrap:anywhere}
+#finder .row small{font-size:12px;color:#aec2e7;font-weight:500;margin-top:2px}
+#finder .thumb{display:flex;width:100%;height:46px;background:#102651;color:white;align-items:center;justify-content:center}
+#finder .thumb img{width:100%;height:100%;object-fit:cover}
+#finder .row .jump{width:20px;height:20px;color:#98c6ff}
+@media(max-width:780px){#finder #list{grid-template-columns:1fr}#finder .tools{flex-direction:column;align-items:stretch}#finder .tools label{width:100%}#finder #paths{gap:0 14px}#finder #paths button{font-size:13px}#finder .finder-head{gap:9px}#finder .row{gap:10px}}
+/* The projector goes dark and resolves to a lit horizon with a machined silver mark. */
+#contact{background:radial-gradient(ellipse 72% 62% at 72% 94%,#123af6 0,#072093 34%,transparent 83%),linear-gradient(#02050c,#02091a 27%,#061948 92%);isolation:isolate;padding-top:clamp(66px,8vw,132px);padding-bottom:24px}
+#contact:dir(rtl){background:radial-gradient(ellipse 72% 62% at 28% 94%,#123af6 0,#072093 34%,transparent 83%),linear-gradient(#02050c,#02091a 27%,#061948 92%)}
+#contact:before{content:'';position:absolute;inset:0;background:url(../art/nc-stars.webp) center/795px;opacity:.46;mix-blend-mode:screen;z-index:-2;pointer-events:none}
+.contact-sky{position:absolute;inset-inline-end:3%;top:43%;translate:0 -50%;z-index:-1;pointer-events:none;width:min(38vw,840px);aspect-ratio:1}
+.contact-sky img{width:100%;height:100%;position:relative;display:block;transform:translateY(calc((1 - var(--arrival,0))*26%)) rotate(calc(-19deg + var(--arrival,0)*28deg));filter:drop-shadow(0 16px 38px #00082abb)}
+.contact-rings{position:absolute;inset:-103%;transform:perspective(1400px) rotateZ(-14deg) rotateX(calc(79deg - 9deg * var(--arrival,0))) scale(calc(.52 + .48*var(--arrival,0)));background:radial-gradient(ellipse,#e4fcff 0,#68baff 9%,#0947ffb0 26%,transparent 60%)}
+.contact-rings i{position:absolute;inset:calc(1% + var(--i)*5%);border:1.5px solid #729df0ab;border-radius:50%;box-shadow:0 0 20px #257bff80,inset 0 -6px 29px #3e7cf885}
+.contact-rings i:nth-child(5){border:4px solid white;box-shadow:0 0 40px #f6fbff,inset 0 0 34px #d5ecff}
+#contact .team{position:relative;margin-top:36px}
+#contact .team span{color:#bcd3ff}
+#contact .team svg{width:15px;height:15px}
+#contact .team a{border:0}
+#contact h2{font:640 min(14vw,320px)/1.04 Manrope,sans-serif;letter-spacing:-.068em;text-transform:none;margin:14px 0 28px}
+#contact:lang(ar) h2{font:850 min(10vw,180px)/1.38 var(--sans);letter-spacing:0}
+#contact .kicker i{border-radius:0}
+#contact-note{max-width:52vw}
+#contact-note button{color:white}
+#contact .contact-links{margin-top:18px;justify-content:flex-start;gap:30px}
+#contact .foot{margin-top:clamp(27px,4.2vw,112px);padding-top:20px}
+@media(max-width:760px){
+ #contact{padding-top:44px}
+ #contact .contact-sky{width:37vw;top:23%;inset-inline-end:1%}
+ #contact h2{font-size:15.1vw;margin:20px 0 32px}
+ #contact:lang(ar) h2{font-size:11vw}
+ #contact-note{max-width:100%}
+ #contact .contact-links{margin-top:12px;gap:12px 22px}
+ #contact .pill{min-height:48px;padding-inline:18px;font-size:14px}
+ #contact .team{margin-top:23px}
+ #contact .foot{margin-top:24px;padding-top:12px}
+ #contact .kicker{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+  html:not(.still) .cinema-stage{animation:shutters linear both;animation-timeline:view();animation-range:entry 0% entry 88%}
+ }
+}
+@keyframes shutters{from{clip-path:inset(15% 0)}to{clip-path:inset(0)}}
+:root.still :is(#work,#films,#contact) *{animation:none!important;transition:none!important}
+:root.still .contact-sky img{transform:none}
+:root.still .contact-rings{transform:rotate(-12deg) scaleY(.28)}
+#finder #paths button[aria-pressed=true]{text-decoration:none}
+#finder #paths button::after{background:#5796ff}
+/* Silver light and a blue horizon carry the cinema into the closing section. */
+#films .cinema-pin{background:radial-gradient(ellipse 90% 34% at 50% 104%,#10318f99,transparent 72%),#02050c}
+#films .cinema-base{border-image:linear-gradient(90deg,transparent,#e6eeffb0,#4f87ff80,transparent) 1}
+#films .cinema-mast h2{color:#e6edfc}
+@media(orientation:portrait) and (max-width:1180px){
+ #contact{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;min-height:min(100svh - 60px,1160px);padding-block:32px 18px}
+ #contact .contact-sky{position:relative;inset:auto;translate:none;flex:none;width:clamp(160px,min(62vw,33svh),390px);order:-1;margin:0 auto 14px}
+ #contact .contact-rings{inset:-93%}
+ #contact .kicker{margin:8px 0 0;justify-content:center}
+ #contact h2{font-size:min(20vw,142px);margin:15px auto 6px}
+ #contact:lang(ar) h2{font-size:min(15.8vw,120px);line-height:1.38}
+ #contact .contact-links,#contact .team{justify-content:center}
+ #contact .team{margin-block:16px 0}
+ #contact .foot{width:100%;margin-top:22px}
+ #contact-note{margin:3px auto 8px;max-width:100%}
+ #contact-note button{text-align:center;font-size:16px}
+ #contact .contact-links{margin-top:7px;gap:8px 19px}
+ #contact .contact-links .line-link{min-height:44px}
+ #contact .contact-links .pill{padding-inline:16px}
+ #contact .foot a{min-height:42px}
+ #contact .team a{min-height:44px}
+}
+@media(orientation:portrait) and (max-height:730px){
+ #contact{padding-block:17px 10px}
+ #contact .contact-sky{width:22svh;margin-bottom:8px}
+ #contact .foot{padding-top:8px;margin-top:8px}
+ #contact h2{margin-block:8px 3px}
+}
+@media(max-width:415px){#contact .contact-links{flex-direction:column}}
+@media(min-width:761px) and (orientation:landscape){
+ #contact {padding-top:clamp(72px,11svh,150px)}
+ #contact .kicker{display:flex;align-items:center}
+}
+
+
+
