@@ -28,8 +28,8 @@
 .sh-tag i{width:4px;height:4px;background:currentColor;border-radius:50%}
 .sh-section{padding:var(--space) var(--edge)}
 #detail.art-stack .modal-bar{height:var(--bar);min-height:0;padding:0 clamp(16px,3.8vw,94px);background:#0c0e13;color:var(--paper);gap:10px;z-index:5}
-.art-stack .modal-bar:after{position:absolute;content:"";height:2px;background:var(--amber);bottom:-1px;inset-inline:0;transform-origin:left;transform:scaleX(var(--read,0))}
-.art-stack .modal-bar:lang(ar):after{transform-origin:right}
+.art-stack .case-progress{position:absolute;height:2px;background:var(--amber);bottom:-1px;inset-inline:0;transform-origin:left;transform:scaleX(0);pointer-events:none}
+.art-stack .modal-bar:lang(ar) .case-progress{transform-origin:right}
 .art-stack #modal-label{display:flex;align-items:center;gap:1.3em}
 .sh-tools,.sh-jumps,.sh-actions,.sh-gallery,.sh-out,.sh-code,.sh-swatches{display:flex;align-items:center}
 .sh-tools{margin-inline-start:auto;gap:8px}

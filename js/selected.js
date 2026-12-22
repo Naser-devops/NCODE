@@ -71,6 +71,10 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  const setHidden=(node,hidden)=>{if(node.hidden!==hidden)node.hidden=hidden};
  const hover=matchMedia('(hover:hover) and (pointer:fine)');
  const touchScreen=matchMedia('(pointer:coarse)');
+ // One phone-sized composite per scene instead of separate large photographs,
+ // UI screenshots and nested perspective layers. Detail pages keep the originals.
+ const handset=matchMedia('(pointer:coarse) and (max-width:600px), (pointer:coarse) and (max-height:500px)');
+ const baked=new Set(['stack','velora','tower','gym','student','yalla']);
  function diagram(web,version=""){
   const replicas=web?[-130,0,130]:[-120,120];
   const server=(x,y,size)=>'<g transform="translate('+x+' '+y+') scale('+size+')">'+
@@ -80,10 +84,15 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   replicas.map(x=>'<path d="M320 120V174L'+(320+x)+' 226V245" stroke="#84edff" stroke-width="3" fill="none"/>'+server(320+x,247,.93)).join('')+
   server(320,71,1.07)+'<text x="320" y="366" text-anchor="middle" font-size="16" letter-spacing="4" fill="white">'+(web?'AUTO SCALING':'MULTI-ZONE')+'</text></svg>'
  }
- function setPlane(i){
+ function setPlane(i,original=false){
   const plane=planes[i];if(plane.childElementCount)return;
-  const p=projects[i],pic=i<6?stage(p,true):p[2]==='cloud'?diagram(i===9):'<img class="repository-art" src="assets/'+p[6]+'.webp" alt="" decoding="async">';
+  const p=projects[i],id=p[6],flat=!original&&handset.matches&&i<6&&baked.has(id);
+  const pic=flat?'<img class="plate phone-cover" src="art/mobile/'+id+'.webp" alt="" decoding="async">':
+   i<6?stage(p,true):p[2]==='cloud'?diagram(i===9):'<img class="repository-art" src="assets/'+id+'.webp" alt="" decoding="async">';
   plane.innerHTML='<span class="reel-face visual-'+i+'">'+pic+'</span>';
+  if(flat)plane.querySelector('.phone-cover').addEventListener('error',()=>{
+   plane.replaceChildren();setPlane(i,true);if(i===active)roomLight(i)
+  },{once:true});
   const screen=plane.querySelector('.interface');
   if(screen&&p[7])screen.addEventListener('error',()=>{
    screen.removeAttribute('srcset');
@@ -128,7 +137,9 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  const tiny=document.createElement('canvas');tiny.width=12;tiny.height=8;
  const swatches=new Map();
  function projectLight(s,img){
-  const file=img?.currentSrc?.split('/').slice(-2).join('/');
+  // Match the original plate's responsive 820w / 94vw light sample.
+  const suffix=innerWidth*.94*devicePixelRatio<=820?'-sm.webp':'.webp';
+  const file=img?.classList.contains('phone-cover')?'art/'+projects[active][6]+suffix:img?.currentSrc?.split('/').slice(-2).join('/');
   const sample=window.NCODE_LIGHTS?.[file];
   if(sample){
    if(!swatches.has(file)){
@@ -229,15 +240,15 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
    const diagonal=Math.hypot(pinW,pinH);
    const radius=t<.48 ? .63 : (.025+.27*flare+.23*wash+1.23*wash**5)*diagonal/512;
    const dx=pinW*.014*Math.sin(Math.PI*focus);
-   lightPool.style.opacity=Math.max(.001,ramp(t,.5,.69)*(1-recover)).toFixed(4);
+   lightPool.style.opacity=Math.max(touchScreen.matches?0:.001,ramp(t,.5,.69)*(1-recover)).toFixed(4);
    lightPool.style.transform='translate3d('+dx+'px,'+pinH*(.114-.145*focus+.033*wash)+'px,0) rotate('+(-14+wash*14)+'deg) scale('+radius+','+radius*(.66+.34*wash)+')'
   }
-  sky.style.opacity=(.19+.81*ramp(t,.782,.957)).toFixed(3);
+  sky.style.opacity=touchScreen.matches&&t>=.255&&t<=.742?'0':(.19+.81*ramp(t,.782,.957)).toFixed(3);
   ambient.style.opacity=ramp(t,.9,.975).toFixed(3);
   const swirl=ramp(t,.762,.84)*(1-ramp(t,.925,.985));
   setHidden(arms,t>=.985||free);
   if(!arms.hidden&&swirl<=0){
-   arms.style.opacity='.001';arms.style.transform='translate(-50%,-50%) rotate(-40deg) scale(.45)'
+   arms.style.opacity=touchScreen.matches?'0':'.001';arms.style.transform='translate(-50%,-50%) rotate(-40deg) scale(.45)'
   }
   if(swirl>0){
    const open=ramp(t,.762,.975);
@@ -249,7 +260,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   space.style.visibility=t>=.765?'hidden':'';
   if(t<.765){
    space.style.setProperty('--mist',(.56+.35*flare).toFixed(3));
-   glow.style.opacity=Math.max(.001,.95*ramp(t,.48,.69));
+   glow.style.opacity=Math.max(touchScreen.matches?0:.001,.95*ramp(t,.48,.69));
    glow.style.transform='translate3d(0,'+(10.4-14*focus)+'%) rotate('+(-8-16*focus)+'deg) scale('+(.47+.52*flare+wash)+')'
   }
  }
@@ -293,18 +304,21 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
    const fly=ramp(t,.041,.315),galleryOpacity=ramp(t,.743,.822);
    // If workers are blocked or a visitor skips straight into the flight,
    // fall back to drawing the same artwork before it becomes visible.
-   if(t<.985&&(t>.42||!touchScreen.matches))prepareArms();
+   if(t>.42&&t<.985)prepareArms();
    expose(t);
    panel.classList.toggle('priming',t<.345);
    const ui=String(ramp(t,.935,.991));
    if(rail.style.opacity!==ui)for(const node of controls)node.style.opacity=ui;
    caption.style.opacity=1-ramp(t,.12,.30);
-   caption.style.transform='translateY('+(fly*-4)+'%) scale('+(1+fly*4.15)+')';
+   caption.style.transform=touchScreen.matches&&t>=.30?'none':'translateY('+(fly*-4)+'%) scale('+(1+fly*4.15)+')';
    go.style.opacity=1-ramp(t,.93,.968);
    // Prepare one real cover per step of the approach, below the first visible alpha.
    const preflight=!free&&t<.743&&aim===0;
-   field.style.opacity=preflight ? .001 : galleryOpacity;
-   if(preflight&&planes[0].hidden){
+   // On tile-based GPUs even a 0.001 alpha preview blends every surface.
+   // Decode the same files off stage and reserve live layers for their flight.
+   const warmLayers=preflight&&!touchScreen.matches;
+   field.style.opacity=warmLayers ? .001 : galleryOpacity;
+   if(warmLayers&&planes[0].hidden){
     setPlane(0);planes[0].style.zIndex='100';flight(planes[0],0,.72);setHidden(planes[0],false)
    }
    // Decode in the approach, not in the brightest frame. Save-data skips the flight.
@@ -313,7 +327,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
     while(prepared<wanted){
      const i=assemble[prepared++];
      setPlane(i);
-     if(preflight&&planes[i].hidden){
+     if(warmLayers&&planes[i].hidden){
       primePlane(i)
      }
     }
@@ -376,7 +390,8 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
    card.firstElementChild.style.transform=inc>.001?'scale('+(1+inc*.35)+')':px||py?'perspective(1300px) rotateX('+(-py*3.4)+'deg) rotateY('+(px*5)+'deg)':'none'
   });
  }
- const paused=()=>document.hidden||!!document.querySelector('dialog[open]');
+ const dialogs=[...document.querySelectorAll('dialog')],detail=document.getElementById('detail');
+ const paused=()=>document.hidden||dialogs.some(d=>d.open);
  function tick(time){
   frame=0;if(!near||paused())return;
   const dt=Math.max(1,Math.min(60,time-stamp));stamp=time;
@@ -409,7 +424,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   if(near)draw(performance.now(),true)
  }
  function update(force=false,workTop){
-  if(!buttons.length||document.getElementById('detail').open)return;
+  if(!buttons.length||detail.open)return;
   const y=workTop===undefined?-margin():top-workTop,visible=y>top-innerHeight&&y<travel+pinH-2;
   if(!visible){if(near){near=false;finish();hand.hidden=true;head.classList.remove('exposed');panel.classList.remove('lit');charged=false;panel.classList.remove('on-air')}return}
   const enter=!near;near=true;
@@ -443,7 +458,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  function resize(){
   // A rotation can switch between a long sticky gallery and the single-screen layout.
   // Preserve the project, not its pixel offset in the old document.
-  const restore=near&&pinned&&!document.getElementById('detail').open;
+  const restore=near&&pinned&&!detail.open;
   const oldWidth=pinW,oldHeight=pinH,oldTravel=travel;
   free=still()||saveData||innerHeight<420||innerWidth<306;
   wrap.classList.toggle('work-static',!!free);
@@ -485,7 +500,9 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  }
  function localize(){
   if(!buttons.length)make();
-  describe(selected);resize()
+  // The language change is followed by nc-motion, which measures the
+  // gallery once after all translated sections have finished updating.
+  describe(selected)
  }
  const meter=document.createElement('span');meter.className='dive-meter';meter.id='vortex';meter.ariaHidden='true';wrap.append(meter);
  go.onclick=()=>jump(0,true);previous.onclick=()=>jump(selected-1);next.onclick=()=>jump(selected+1);
@@ -513,9 +530,22 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   if(Math.abs(x)>42&&Math.abs(x)>1.5*Math.abs(y)){suppress=performance.now()+360;jump(selected+Math.sign(x)*(root.dir==='rtl'?-1:1))}
  },{passive:true});
  document.addEventListener('nc-motion',resize);
- window.addEventListener('resize',()=>{if(!hover.matches&&lastWidth===innerWidth&&innerHeight>440&&!free)return;resize()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)update(true)});
- document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',wake));
+ // A collapsing URL bar can send many resizes without changing the svh stage.
+ // A real change of the stage (split screen, keyboard or rotation) still counts.
+ window.addEventListener('resize',()=>{
+  if(!hover.matches&&lastWidth===innerWidth&&innerHeight>440&&!free&&
+     panel.clientHeight===pinH&&wrap.offsetHeight===travel+pinH)return;
+  resize()
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+   if(touchScreen.matches)camera.suspend();
+   return
+  }
+  if(!free&&touchScreen.matches)camera.resize();
+  update(true)
+ });
+ dialogs.forEach(d=>d.addEventListener('close',wake));
  function primePlane(i){
   setPlane(i);
   const node=planes[i];
@@ -523,7 +553,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   node.style.opacity='.85';setHidden(node,false)
  }
  const warm=()=>{
-  if(free||paused()||depth>0||intro>0||/2g/.test(navigator.connection?.effectiveType||'')||
+  if(touchScreen.matches||free||paused()||depth>0||intro>0||/2g/.test(navigator.connection?.effectiveType||'')||
      location.hash&&!['#home','#vortex'].includes(location.hash))return;
   if(!near){
    if(scrollY>=innerHeight)return;
@@ -533,7 +563,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
   }
   // One neighbour, one vector diagram and one repository image prime the three materials.
   const samples=new Set([1,projects.findIndex(p=>p[2]==='cloud'),n-1]);
-  for(const i of samples)if(i>0&&i<n)primePlane(i);
+  for(const i of samples)if(i>0&&i<n)primePlane(i)
   // Prime the first GPU draw while idle. Preparing the buffers alone still
   // leaves shader work for the very first scroll.
   if(!near)camera.paint(0,0,0,performance.now())
@@ -542,7 +572,7 @@ window.NcodeSelected=({projects,stage,open,translate:T,icon})=>{
  // allocated for static layouts, reduced motion or links into a project.
  requestAnimationFrame(()=>{
   if(!free&&!near&&!paused()&&(!location.hash||location.hash==='#home')){
-   camera.precompute(touchScreen.matches?{size:armSize(),draw:drawArms,accept:acceptArms}:null)
+   camera.precompute({size:armSize(),draw:drawArms,accept:acceptArms})
   }
  });
  setTimeout(()=>{

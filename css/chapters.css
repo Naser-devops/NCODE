@@ -33,8 +33,8 @@
 #detail.art-student{--floor:#100d2c;--warm:#eeedfb;--key:#ccbcff}
 #detail.art-yalla{--floor:#091522;--warm:#e5ecf3;--key:#adddff}
 #detail.chapter .modal-bar{padding:0 3.8vw;background:var(--ink);height:var(--bar);min-height:var(--bar);border-bottom:none}
-.chapter .modal-bar:after{position:absolute;inset:auto 0 0;height:2px;content:"";transform:scaleX(var(--read,0));background:var(--key);transform-origin:left}
-[dir=rtl] .chapter .modal-bar:after{transform-origin:right}
+.chapter .case-progress{position:absolute;inset:auto 0 0;height:2px;transform:scaleX(0);background:var(--key);transform-origin:left;pointer-events:none}
+[dir=rtl] .chapter .case-progress{transform-origin:right}
 #detail.chapter #inside{padding:0}
 #detail.chapter #inside img{max-height:none;background:transparent;margin:0}
 #detail.chapter #inside .story p{margin:0;letter-spacing:-.01em;max-width:40ch;font-size:clamp(16px,1.23vw,25px);line-height:1.62;color:inherit}

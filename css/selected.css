@@ -87,6 +87,7 @@
 .system{height:100%;width:100%;stroke:none;display:block;background:radial-gradient(ellipse at top,#126df9,#031947)}
 .reel-face.visual-9 .system{background:radial-gradient(ellipse at bottom,#5c50ed,#060e24)}
 .repository-art{height:100%;width:100%;object-fit:contain;display:block}
+.reel-face .phone-cover{display:block;width:100%;height:100%;object-fit:cover}
 .visual-6{background:#171717}.visual-7{background:#f7f6fc}.visual-10{background:#e7f6fc}
 .lens-cursor{z-index:115;pointer-events:none;position:absolute;left:0;top:0;display:flex;align-items:center;gap:14px;padding:11px 15px;background:#164cff;color:white;font:750 12px/1.15 Manrope,sans-serif;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 6px 22px #03134359}
 .lens-cursor:lang(ar){font:750 15px/1.4 var(--sans);letter-spacing:0}
@@ -365,6 +366,10 @@
 :root:not(.still) .hero{will-change:transform,opacity}
 :root:not(.still) .hero .field{will-change:opacity}
 :root:not(.still) .hero .shadow{will-change:transform}
+@media(pointer:coarse){
+ :root:not(.still) .opening.away .hero,
+ :root:not(.still) .opening.away .hero :is(.field,.shadow){will-change:auto}
+}
 .work-pin.on-air:not(.in-gallery) .dive-caption{will-change:opacity}
 /* Skip compositing the subpixel warm-up layers behind the opening type.
    They're back in the compositor well before the light starts at .48. */

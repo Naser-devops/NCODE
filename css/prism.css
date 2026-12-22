@@ -23,6 +23,7 @@ html:not(.still) .opening{background-color:#050b19}
 #work .case-open:lang(ar){font-size:16px}
 #contact h2:lang(en){max-width:8.6em;font-size:clamp(76px,9vw,185px);letter-spacing:-.061em;line-height:.96;text-wrap:balance}
 #contact .contact-sky img{position:absolute;inset:0;filter:none}
+html:not(.still) .contact-sky.approaching :is(.contact-rings,img){will-change:transform}
 #contact .contact-sky img:first-of-type{translate:calc(-24% * (1 - var(--arrival,1))) calc(22% * (1 - var(--arrival,1)))}
 #contact .contact-sky img+img{translate:calc(24% * (1 - var(--arrival,1))) calc(-22% * (1 - var(--arrival,1)))}
 #contact .contact-sky img{rotate:calc(8deg * (1 - var(--arrival,1)))}

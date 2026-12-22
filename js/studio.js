@@ -249,7 +249,7 @@ function motion(){
  $('#motion').innerHTML=S(on?'pause':'play')+'<span>'+T(on?'Motion on':'Motion off',on?'الحركة مفعّلة':'الحركة متوقفة')+'</span>';
  $('#motion').setAttribute('aria-pressed',String(on));label($('#motion'),'Motion','الحركة');
  if(!on){gallery.finish();stopPreview()}
- document.dispatchEvent(new Event('nc-motion'));scrollState()
+ document.dispatchEvent(new Event('nc-motion'));measurePage()
 }
 function setMotion(on){
  root.classList.toggle('still',!on);
@@ -326,19 +326,36 @@ movie.addEventListener('close',()=>{
  cinema.leavePlayer();movie.classList.remove('cinema-player');movie.querySelector('.cinema-link')?.remove()
 });
 const work=$('#work'),contact=$('#contact'),sky=$('.contact-sky');
+// The two folds and the rings first move together during the Cinema exit.
+// Give the compositor a short lead, then release the hint away from the footer.
+if(window.IntersectionObserver){
+ const horizon=new IntersectionObserver(entries=>{
+  sky.classList.toggle('approaching',entries[entries.length-1].isIntersecting)
+ },{rootMargin:'480px 0px'});
+ horizon.observe(contact)
+}
 const bridge=$('.work-bridge'),curtainLight=$('.cinema-curtain'),filmSet=$('.cinema-set'),filmStage=$('.cinema-stage');
 const hero=$('.hero'),links=all('nav a'),sections=links.map(a=>$(a.hash));
-let navIndex=-2,lastRatio=-1,lastClose=-1;
+let navIndex=-2,lastRatio=-1,lastClose=-1,layout;
+// The section anchors live in normal document flow. Their offsets stay fixed
+// through a swipe, even while the sticky layers inside them are animating.
+function measurePage(){
+ const y=scrollY;
+ layout={
+  work:work.getBoundingClientRect().top+y,film:sections[1].getBoundingClientRect().top+y,
+  foot:contact.getBoundingClientRect().top+y,footHeight:contact.offsetHeight,
+  end:root.scrollHeight,sticky:getComputedStyle(hero).position==='sticky'
+ };
+ lastRatio=-1;
+ scrollState()
+}
 function scrollState(){
- const workY=work.getBoundingClientRect().top,covering=workY<=76;
- const filmY=sections[1].getBoundingClientRect().top,footY=contact.getBoundingClientRect().top;
- let index=footY<innerHeight*.46||innerHeight+scrollY>=root.scrollHeight-4?2:filmY<innerHeight*.46?1:workY<innerHeight*.46?0:-1;
- // Read layout before changing header classes, cover content or opacity.
+ if(!layout)return;
  const y=scrollY,h=innerHeight,animate=!still();
+ const workY=layout.work-y,filmY=layout.film-y,footY=layout.foot-y,sticky=layout.sticky;
+ const index=footY<h*.46||h+y>=layout.end-4?2:filmY<h*.46?1:workY<h*.46?0:-1;
  const ratio=animate?Math.min(1,Math.max(0,y/h)):0;
- const sticky=ratio!==lastRatio&&getComputedStyle(hero).position==='sticky';
- const curtain=covering&&animate;
- const close=curtain&&footY<h?Math.min(1,(h-footY)/Math.min(h*.82,Math.max(1,contact.offsetHeight-26))):0;
+ const close=workY<=76&&animate&&footY<h?Math.min(1,(h-footY)/Math.min(h*.82,Math.max(1,layout.footHeight-26))):0;
  gallery.update(false,workY);
  head.classList.toggle('scrolled',y>22);
  head.classList.toggle('night',workY<=Math.min(190,h*.21));
@@ -363,7 +380,12 @@ function scrollState(){
 }
 // Read section offsets before the gallery's animation callback, so a swipe
 // can affect this frame instead of waiting an extra frame for another callback.
-addEventListener('scroll',scrollState,{passive:true});addEventListener('resize',scrollState);
+addEventListener('scroll',scrollState,{passive:true});
+addEventListener('resize',measurePage);
+if(window.ResizeObserver){
+ const anchors=new ResizeObserver(measurePage);
+ for(const section of [$('.opening'),work,sections[1],contact])anchors.observe(section)
+}else addEventListener('load',measurePage);
 // An incoming section URL should land immediately, without animating through
 // the sticky galleries. Keep normal smooth scrolling for in-page navigation.
 const landing=location.hash==='#vortex'?{hash:'#vortex'}:links.find(a=>a.hash===location.hash);

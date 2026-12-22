@@ -78,14 +78,17 @@ const fragment=[
  'float bevel=smoothstep(.76,.998,face);rim=mix(rim,col,.18*face);col=mix(rim,col,bevel);',
  'col+=vec3(.42,.58,.8)*fres;',
  'float dl=length(v.xy-vec2(light.x,light.y));col+=vec3(.07,.095,.125)*exp(-dl*dl*3.);',
+ // This branch is uniform across the draw. Only calculate derivatives for
+ // the wire mode or a visible interaction highlight.
+ 'float reflection=exp(-pow(abs(k2-.08*light.z-.41*light.x)*13.,2.));',
+ 'col+=mix(vec3(.13,.24,.38),vec3(.07,.19,.32),blue)*reflection*(.35+light.w);',
+ 'if(grid>0. || light.w>0.){',
  'vec3 g=local*9.;vec3 w=max(fwidth(g),vec3(.001));vec3 lines=1.-smoothstep(.0*w,1.05*w,abs(fract(g-.5)-.5));',
  'vec3 wire=1.-smoothstep(vec3(.0),fwidth(b)*1.35,b);',
  'float str=max(max(lines.x,lines.y),max(wire.x,max(wire.y,wire.z)));',
  'vec3 under=mix(vec3(.13,.26,.55),vec3(.018,.09,.44),blue);',
- 'float reflection=exp(-pow(abs(k2-.08*light.z-.41*light.x)*13.,2.));',
- 'col+=mix(vec3(.13,.24,.38),vec3(.07,.19,.32),blue)*reflection*(.35+light.w);',
  'float mask=light.w*(1.-smoothstep(.09,.48,dl));',
- 'col=mix(col,mix(under,vec3(.58,.92,1.),str),max(grid,mask*.81));',
+ 'col=mix(col,mix(under,vec3(.58,.92,1.),str),max(grid,mask*.81));}',
  'gl_FragColor=vec4(col,1.);}'
 ].join('\n');
 function setup(){
@@ -94,7 +97,6 @@ function setup(){
  const pr=gl.createProgram();
  function compile(type,code){
   const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
   gl.attachShader(pr,shader);gl.deleteShader(shader)
  }
  compile(gl.VERTEX_SHADER,vertex);
@@ -111,8 +113,8 @@ function setup(){
   gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const scale=(.746-.127*split)*(1-.075*Math.abs(Math.sin(yaw)));
   gl.uniform4f(pose,yaw,pitch,roll,scale);
-  gl.uniform4f(light,dial.lightX,dial.lightY,Math.sin(time*.77),glow);
-  gl.uniform1f(sep,split);gl.uniform1f(grid,wire);
+  gl.uniform4f(light,dial.lightX,dial.lightY,Math.sin(time*.77),glow<.0001?0:glow);
+  gl.uniform1f(sep,split);gl.uniform1f(grid,wire<.0001?0:wire);
   gl.drawArrays(gl.TRIANGLES,0,data.length/10);
   if(!frame.classList.contains('live'))frame.classList.add('live')
  }
@@ -178,6 +180,7 @@ function fieldThread(){
    if(!pen)throw Error('Canvas unavailable');
    return
   }
+  if(data.park){surface.width=surface.height=1;return}
   const {width,height,density}=data,w=Math.round(width*density),h=Math.round(height*density);
   if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
   pen.setTransform(density,0,0,density,0,0);
@@ -220,7 +223,9 @@ function size(){
  width=field.clientWidth;height=field.clientHeight;
  const w2=Math.round(width*density),h2=Math.round(height*density);
  if(canvas.width===side&&canvas.height===side&&fw===w2&&fh===h2)return;
- canvas.width=canvas.height=side;
+ // The field can change height when browser chrome moves. Keep the logo's
+ // drawing buffer and its current contents if its dimensions still match.
+ if(canvas.width!==side||canvas.height!==side)canvas.width=canvas.height=side;
  fw=w2;fh=h2;
  if(ctx){field.width=fw;field.height=fh;ctx.setTransform(density,0,0,density,0,0)}
  contour();wake()
@@ -231,11 +236,11 @@ function tick(stamp){
  // Leave the SVG in place for first paint. Deep links need no logo GL context.
  if(!initialized){initialized=true;init()}
  const paused=reduce();
- approach=paused?0:Math.min(1,scrollY/Math.max(1,innerHeight*.62));
  // A native touch scroll cancels pointer capture. Keep the mark in its
  // interactive cadence while the page is still moving under that gesture.
  const ambient=stamp-Math.max(started,activity)>2100;
  if(!paused&&stamp-last<(ambient&&!dragging?30:14)){wake();return}
+ approach=paused?0:Math.min(1,scrollY/Math.max(1,innerHeight*.62));
  if(!paused&&last&&stamp-last>46&&stamp-last<160&&quality>.68){
   if(++slow>22){quality*=.8;slow=0;size()}
  }else slow=Math.max(0,slow-.3);
@@ -263,10 +268,24 @@ for(const dialog of doc.querySelectorAll('dialog'))observer.observe(dialog,{attr
 function wake(){if(visible&&!doc.hidden&&!modal&&!raf)raf=requestAnimationFrame(tick)}
 const home=()=>{target.spin=target.pitch=0;wake()};
 const center=()=>{target.x=target.y=target.lightX=target.lightY=0;wake()};
-doc.addEventListener('nc-motion',center);doc.addEventListener('visibilitychange',wake);
+doc.addEventListener('nc-motion',center);
+doc.addEventListener('visibilitychange',()=>{
+ if(!coarse){wake();return}
+ if(doc.hidden){
+  cancelAnimationFrame(raf);raf=0;pending=null;
+  if(worker)worker.postMessage({park:true});
+  else if(ctx)field.width=field.height=1;
+  canvas.width=canvas.height=1;
+  fw=fh=0
+ }else{size();wake()}
+});
 const sizes=new ResizeObserver(size);
 sizes.observe(frame);sizes.observe(field);startField();
 new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;wake()}).observe(frame);
+const opening=frame.closest('.opening');
+if(coarse&&opening)new IntersectionObserver(entries=>{
+ opening.classList.toggle('away',!entries[entries.length-1].isIntersecting)
+},{rootMargin:'160px 0px'}).observe(opening);
 if(coarse)addEventListener('scroll',()=>{if(visible&&!modal)activity=performance.now()},{passive:true});
 doc.addEventListener('pointermove',e=>{
  if(modal||dragging||!visible||e.pointerType==='touch'||reduce())return;
@@ -309,5 +328,6 @@ modes.forEach((el,i)=>el.addEventListener('click',()=>{
  activity=performance.now();modes.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
  target.grid=+(i===1);target.split=+(i===2);frame.dataset.mode=String(i);home()
 }));
-size()
+// The initial ResizeObserver notification runs after translated content is
+// laid out. Avoid forcing a second synchronous page layout during script load.
 })();

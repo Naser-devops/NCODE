@@ -259,12 +259,16 @@ window.NcodeChapters=function({detail,p,id,T,S,external,repo,path,next,advance,s
  zoom.querySelector('button').onclick=()=>zoom.close();
  zoom.onclick=e=>{if(e.target===zoom)zoom.close()};
  local('.cs-next').onclick=e=>advance(next.p,e.currentTarget);
- const active=local('.cs-media'),intro=local('.cs-opening');
+ const active=local('.cs-cover'),intro=local('.cs-opening');
+ const meter=document.createElement('i');
+ meter.className='case-progress';meter.setAttribute('aria-hidden','true');bar.append(meter);
+ let lastTravel=-1;
  function sync(){
   raf=0;
-  const pos=detail.scrollTop,ratio=Math.min(1,pos/Math.max(1,intro.offsetHeight));
-  bar.style.setProperty('--read',pos/Math.max(1,detail.scrollHeight-detail.clientHeight));
-  active.style.setProperty('--travel',still()?0:ratio)
+  const pos=detail.scrollTop,ratio=still()?0:Math.min(1,pos/Math.max(1,intro.offsetHeight));
+  const read=pos/Math.max(1,detail.scrollHeight-detail.clientHeight);
+  meter.style.transform='scaleX('+Math.min(1,Math.max(0,read))+')';
+  if(active&&ratio!==lastTravel){active.style.setProperty('--travel',ratio);lastTravel=ratio}
  }
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(sync)};
  detail.addEventListener('scroll',schedule);addEventListener('resize',schedule);
@@ -272,6 +276,6 @@ window.NcodeChapters=function({detail,p,id,T,S,external,repo,path,next,advance,s
  return {state:()=>[frame,level,proofIndex],resume:([i,n,j])=>{choose(i,n);if(j)focusProof(j)},clear(){
   if(zoom.open)zoom.close();
   cancelAnimationFrame(raf);detail.removeEventListener('scroll',schedule);removeEventListener('resize',schedule);document.removeEventListener('nc-motion',schedule);
-  bar.style.removeProperty('--read');tools.remove()
+  meter.remove();tools.remove()
  }}
 };

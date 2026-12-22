@@ -26,25 +26,32 @@ const vertex=`
  attribute float tail;
  uniform vec4 camera;
  uniform vec4 screen;
+ uniform vec4 rotation;
+ uniform vec4 bend;
+ uniform vec4 lighting;
+ uniform vec4 timing;
  uniform float flow;
  uniform bool scatter;
  varying vec4 light;
  void main(){
   float r=star.x,z=star.z;
-  float t=camera.x;
   float a=star.y+camera.w+flow/(.75+r*.26);
-  float c=cos(camera.z),s=sin(camera.z);
+  float c=rotation.x,s=rotation.y;
   vec2 xy=vec2(cos(a),sin(a))*r;
   vec2 drift=vec2(.23*sin(.415*z),.18*cos(.44*z));
-  vec2 center=vec2(.23*sin(.415*camera.y),.18*cos(.44*camera.y));
-  xy+=(drift-center)*smoothstep(.52,.76,t);
+  xy+=(drift-bend.xy)*bend.z;
   // Stretch the approaching wall in depth. The throat is fixed at z=0.
   float lip=1.-smoothstep(-.1,.1,z);
-  float axis=z*(1.+.41*lip*smoothstep(.16,.51,t));
+  float axis=z*(1.+bend.w*lip);
   float d=s*xy.y+c*axis-camera.y;
   vec2 q=vec2(xy.x,c*xy.y-s*axis);
-  float roll=-.115-.33*smoothstep(.24,.75,t)-.078*sin(3.14159*smoothstep(.27,.73,t));
-  q=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*q;
+  mat2 roll=mat2(rotation.z,rotation.w,-rotation.w,rotation.z);
+  q=roll*q;
+  // The near and far fades are exactly zero here. Never discard an
+  // individual line endpoint: it can still cross the visible volume.
+  if(tail<-.5 && (d<=.12 || d>=mix(25.,39.,lip))){
+   gl_Position=vec4(2.,2.,0.,1.);gl_PointSize=1.;light=vec4(0.);return;
+  }
   float depth=max(.12,d);
   float hot=star.w;
   float falloff=1.-smoothstep(8.,mix(25.,39.,lip),depth);
@@ -54,38 +61,39 @@ const vertex=`
   vec3 tint=mix(blue,vec3(.85,.94,1.),smoothstep(.10,.79,hot));
   tint+=vec3(.06,.11,.2)*sin(star.y*4.);
   float wall=1.-smoothstep(.1,5.5,-z);
-  float source=smoothstep(.36,.6,t);
-  float crest=pow(.5+.5*cos(a*2.+z*1.1+flow),3.);
+  float source=lighting.x;
+  float crest=.5+.5*cos(a*2.+z*1.1+flow);
+  crest=crest*crest*crest;
   float warmth=wall*source;
-  float headlight=smoothstep(.5,.71,t)*exp(-.073*r*r);
+  float headlight=lighting.y*exp(-.073*r*r);
   gain*=1.+headlight*2.6;
   float mist=clamp(.5+.34*cos(star.y*2.5+z*4.)+.16*cos(star.y*12.7),.0,1.);
   vec3 pearl=mix(vec3(.47,.64,1.),vec3(.98,1.,1.),.28+warmth*.71);
   if(tail>1.5){
     gain=hot*falloff*smoothstep(.2,1.3,d);
     tint=tail>2.5?vec3(.83,.89,.98):pearl;
-    if(tail<2.5)gain*=(.41+.75*crest+1.42*warmth)*(.21+1.31*mist)*(1.-smoothstep(.645,.758,t));
-    else gain*=smoothstep(.578,.728,t);
+    if(tail<2.5)gain*=(.41+.75*crest+1.42*warmth)*(.21+1.31*mist)*lighting.z;
+    else gain*=lighting.w;
   }else if(tail>-.5){
     float trail=(.007+screen.w*.036)*tail;
     // Tangents follow the inclined disc before the camera rolls onto its axis.
     vec2 tangent=vec2(-xy.y,c*xy.x)-q*s*xy.x/depth;
-    vec2 arc=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*tangent;
-    q+=trail*mix(vec2(-q.y,q.x)*.98+q*(smoothstep(.45,.57,t)+.16+.2/depth),arc*1.75,lip);
+    vec2 arc=roll*tangent;
+    q+=trail*mix(vec2(-q.y,q.x)*.98+q*(camera.z+.2/depth),arc*1.75,lip);
     gain*=.76-tail*.63;
   } else gain*=min(1.,size*.88);
   if(z<0.){
    tint=mix(tint,pearl,.4+.57*warmth);
-   if(tail<1.5)gain*=(.78+1.03*crest+2.04*warmth)*(1.-smoothstep(.658,.76,t));
+   if(tail<1.5)gain*=(.78+1.03*crest+2.04*warmth)*timing.x;
   }else{
-   gain*=mix(.008,.47,smoothstep(.63,.754,t));
-   if(tail<1.5)gain*=1.+.9*smoothstep(.54,.68,t);
+   gain*=timing.y;
+   if(tail<1.5)gain*=timing.z;
   }
-  gl_Position=vec4(q.x*screen.x,q.y*screen.y+depth*(-.142+.235*smoothstep(.315,.699,t)),0.,d);
+  gl_Position=vec4(q.x*screen.x,q.y*screen.y+depth*timing.w,0.,d);
   // A sparse second exposure around bright moving grains gives the rim a halo.
   if(scatter){
    size=clamp(3.+size*3.,4.,13.);
-   gain*=mix(.017,.046,lip)*(.35+crest*.85)*smoothstep(.06,.32,t);
+   gain*=mix(.017,.046,lip)*(.35+crest*.85)*camera.x;
   }
   gl_PointSize=size;
   light=vec4(tint*gain,gain);
@@ -104,8 +112,10 @@ function buildMesh(small){
  const threads=small?8800:24400;
  // Broken silver ribs on two radii: near layers that sweep past the camera inside the tube.
  const ribs=small?12:22,ribSegments=ribs*3*14*2;
- const data=field(count),trails=new Float32Array((lines+threads+ribSegments)*10);
- let at=(lines+threads)*10;
+ // Four interwoven helices. Each end vertex is also the start of segment
+ // i+4, so store it once and let the GPU reuse its transformed position.
+ const data=field(count),trails=new Float32Array((lines*2+threads+4+ribSegments*2)*5);
+ let at=(lines*2+threads+4)*5;
  for(let i=0;i<ribs;i++)for(let arc=0;arc<3;arc++)for(let s=0;s<14;s++)for(let strand=0;strand<2;strand++){
   const z=1.4+i*1.7,r=radius(z)*(i%2?.74:1.18)+strand*.014;
   for(let side=0;side<2;side++,at+=5){
@@ -114,17 +124,15 @@ function buildMesh(small){
   }
  }
  // The lip is tightly wound. Each segment is projected independently, with the far wall foreshortened.
- for(let i=0;i<threads;i++){
-  for(let side=0;side<2;side++){
+ for(let i=0;i<threads+4;i++){
    // Phase-shifted helices with varying pitch; leave dark gaps between groups.
-   const lane=i%4,f=(i-lane+side*4)/threads,z=-5.08*Math.pow(f,1.08);
-   const a=-f*242+lane*1.531+.32*Math.sin(f*56+lane),at=(i+lines)*10+side*5;
+   const lane=i%4,f=(i-lane)/threads,z=-5.08*Math.pow(f,1.08);
+   const a=-f*242+lane*1.531+.32*Math.sin(f*56+lane),at=(i+lines*2)*5;
    const glint=.5+.5*Math.sin(a*5.1+lane)*Math.cos(3.3*a);
    trails[at]=radius(z)*(1+.003*Math.sin(a*2+lane)+.001*lane+.012*Math.sin(81*f+lane*.4));
    trails[at+1]=a;trails[at+2]=z+.013*Math.sin(f*147+lane)+.006*Math.sin(a*13.7);
    trails[at+3]=(.22+.17*Math.sin(57*f)+.11*Math.cos(f*104+lane)+glint*.21)*(1-f*.55);
    trails[at+4]=2
-  }
  }
  for(let i=0;i<lines;i++){
   const j=i*10,p=i*4;
@@ -148,6 +156,7 @@ function gpu(canvas,small,mesh){
  const lookup=k=>gl.getUniformLocation(program,k);
  const camera=lookup('camera'),screen=lookup('screen'),flow=lookup('flow'),dots=lookup('dots');
  const scatter=lookup('scatter');
+ const rotation=lookup('rotation'),bend=lookup('bend'),lighting=lookup('lighting'),timing=lookup('timing');
  const star=gl.getAttribLocation(program,'star'),tail=gl.getAttribLocation(program,'tail');
  const {count,lines,threads,ribSegments,data,trails}=mesh||buildMesh(small);
  function upload(bytes){
@@ -155,12 +164,22 @@ function gpu(canvas,small,mesh){
   gl.bufferData(gl.ARRAY_BUFFER,bytes,gl.STATIC_DRAW);return b
  }
  const points=upload(data),paths=upload(trails);
+ const order=new Uint16Array(threads*2);
+ for(let i=0;i<threads;i++){order[i*2]=i;order[i*2+1]=i+4}
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,order,gl.STATIC_DRAW);
  gl.enableVertexAttribArray(star);
  return function render(t,cam,tilt,angle,spin,speed,quality){
   const w=canvas.width,h=canvas.height;
   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);
   const focal=1.74*Math.min(1,w/h*1.9);
-  gl.uniform4f(camera,t,cam,tilt,angle);
+  // Evaluate camera-only curves once per frame, not per particle.
+  const roll=-.115-.33*ramp(t,.24,.75)-.078*Math.sin(3.14159*ramp(t,.27,.73));
+  gl.uniform4f(rotation,Math.cos(tilt),Math.sin(tilt),Math.cos(roll),Math.sin(roll));
+  gl.uniform4f(bend,.23*Math.sin(.415*cam),.18*Math.cos(.44*cam),ramp(t,.52,.76),.41*ramp(t,.16,.51));
+  gl.uniform4f(lighting,ramp(t,.36,.6),ramp(t,.5,.71),1-ramp(t,.645,.758),ramp(t,.578,.728));
+  gl.uniform4f(timing,1-ramp(t,.658,.76),.008+.462*ramp(t,.63,.754),1+.9*ramp(t,.54,.68),-.142+.235*ramp(t,.315,.699));
+  gl.uniform4f(camera,ramp(t,.06,.32),cam,ramp(t,.45,.57)+.16,angle);
   gl.uniform4f(screen,h/w*focal,focal,Math.max(1.12,Math.min(1.6,h/568)),speed);
   gl.uniform1f(flow,spin);
   gl.uniform1i(dots,1);gl.bindBuffer(gl.ARRAY_BUFFER,points);
@@ -176,8 +195,13 @@ function gpu(canvas,small,mesh){
   gl.vertexAttribPointer(star,4,gl.FLOAT,false,20,0);
   gl.enableVertexAttribArray(tail);gl.vertexAttribPointer(tail,1,gl.FLOAT,false,20,16);
   gl.drawArrays(gl.LINES,0,Math.floor(lines*quality)*2);
-  if(t<.758)gl.drawArrays(gl.LINES,lines*2,threads*2);
-  if(t>.57)gl.drawArrays(gl.LINES,(lines+threads)*2,ribSegments*2)
+  if(t>.578)gl.drawArrays(gl.LINES,lines*2+threads+4,ribSegments*2);
+  if(t<.758){
+   const start=lines*2*20;
+   gl.vertexAttribPointer(star,4,gl.FLOAT,false,20,start);
+   gl.vertexAttribPointer(tail,1,gl.FLOAT,false,20,start+16);
+   gl.drawElements(gl.LINES,threads*2,gl.UNSIGNED_SHORT,0)
+  }
  }
 }
 // Same perspective and axial motion on devices without WebGL. One batched path per colour.
@@ -289,6 +313,12 @@ window.NcodeDepth=(holder)=>{
   const angle=-.45+1.4*ramp(t,.15,.47)+2.2*ramp(t,.48,.92);
   draw(t,cam,tilt,angle,spin,Math.min(1,Math.abs(velocity)*17+.19*ramp(t,.25,.61)),quality)
  }
- return {paint,resize,precompute}
+ // Release the drawing surface while the browser is in the background.
+ // Keep geometry and shaders so returning doesn't require recompiling them.
+ function suspend(){
+  if(draw)node.width=node.height=1;
+  last=0;slow=0
+ }
+ return {paint,resize,precompute,suspend}
 };
 })();

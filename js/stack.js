@@ -272,18 +272,23 @@ window.NcodeStack=function NcodeStack({detail,T,S,ig,repo,live,next,advance,swit
   else timer=setTimeout(()=>share.hidden=true,2300)
  };
  share.onfocusout=()=>{share.hidden=true};
- const index=()=>{
-  const n=detail.scrollTop;
-  return n>=detail.scrollHeight-detail.clientHeight-2?3:Math.max(0,chapters.filter(el=>top(el)<n+12).length-1);
+ const meter=document.createElement('i');
+ meter.className='case-progress';meter.setAttribute('aria-hidden','true');bar.append(meter);
+ let lastChapter=-1;
+ const index=(n=detail.scrollTop,max=detail.scrollHeight-detail.clientHeight)=>{
+  if(n>=max-2)return 3;
+  const cut=detail.getBoundingClientRect().top+bar.offsetHeight+12;
+  for(let i=chapters.length-1;i>0;i--)if(chapters[i].getBoundingClientRect().top<cut)return i;
+  return 0
  };
  const sync=()=>{
-  const current=index();
-  jumps.forEach((b,i)=>{
-   if(i===current)b.setAttribute('aria-current','location');
-   else b.removeAttribute('aria-current')
-  });
-  const max=Math.max(1,detail.scrollHeight-detail.clientHeight);
-  bar.style.setProperty('--read',Math.min(1,Math.max(0,detail.scrollTop/max)));
+  const pos=detail.scrollTop,max=Math.max(1,detail.scrollHeight-detail.clientHeight);
+  const current=index(pos,max);
+  if(current!==lastChapter){
+   jumps[lastChapter]?.removeAttribute('aria-current');
+   jumps[current]?.setAttribute('aria-current','location');lastChapter=current
+  }
+  meter.style.transform='scaleX('+Math.min(1,Math.max(0,pos/max))+')';
   raf=0
  };
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(sync)};
@@ -312,6 +317,6 @@ window.NcodeStack=function NcodeStack({detail,T,S,ig,repo,live,next,advance,swit
   if(objectURL)URL.revokeObjectURL(objectURL);
   if(view.open)view.close();
   each('.sh-frame video').forEach(v=>{v.onerror=v.onplay=v.onloadedmetadata=v.ontimeupdate=null;v.pause();v.removeAttribute('src');v.load()});
-  bar.style.removeProperty('--read');tools.remove();inside.replaceChildren()
+  meter.remove();tools.remove();inside.replaceChildren()
  };
 };
